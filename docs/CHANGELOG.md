@@ -3,6 +3,12 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 12 — Offline Text Index, Searchable PDFs & Full-Text Search)
+- Added `ocr_text` column migration, `updatePageOcrText`, and `searchDocumentIdsByOcrText` in `src/services/storage/database.ts` (with Web fallback).
+- Added `src/services/ocr/ocrService.ts` (`normalizeExtractedText`, `buildSearchablePdfLines`, `exportTextToLocalFile`) and `src/screens/ExtractTextScreen.tsx` wired into `DocumentDetailScreen.tsx` and the Tools Hub.
+- Upgraded `generateDocumentPdf` in `src/services/export/exportService.ts` to embed an invisible selectable text layer (`opacity: 0`) for Searchable PDFs.
+- Upgraded Home/Files search in `App.tsx` to match both document titles and indexed page text, and added unit tests in `src/__tests__/ocrService.test.ts`.
+
 ### Added (Phase 11 — Notebloc Paper Intelligence & Deep Offline CV Filters)
 - Added `notebook_clean` (**Notebook Clean**) preset in `src/services/filters/scanFilters.ts` to erase faint cyan/gray ruled & graph notebook lines while keeping dark ink and neon highlighters vivid.
 - Added `erase_handwriting` (**Erase Ink / Test Paper**) preset to strip colored pen and pencil strokes from black-printed worksheets offline.

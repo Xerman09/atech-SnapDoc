@@ -24,6 +24,7 @@ import {
   webListPages,
   webMovePage,
   webRenameDocument,
+  webSearchDocumentIdsByOcrText,
   webUpdateDocumentFolder,
   webUpdatePage,
   webWipeAll,
@@ -117,6 +118,11 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
       } catch {
         // Column already exists on upgraded databases
       }
+      try {
+        await db.execAsync('ALTER TABLE pages ADD COLUMN ocr_text TEXT;');
+      } catch {
+        // Column already exists on upgraded databases
+      }
       return db;
     })();
   }
@@ -149,6 +155,7 @@ interface PageRow {
   rotation: number;
   filter: string;
   adjustments_json: string;
+  ocr_text?: string | null;
   created_at: number;
 }
 
@@ -198,6 +205,7 @@ function mapPageRow(row: PageRow): ScannedPage {
     rotation: rot,
     filter,
     adjustments,
+    ocrText: row.ocr_text ?? undefined,
     createdAt: row.created_at,
   };
 }
@@ -561,6 +569,43 @@ export async function deleteDocument(documentId: string): Promise<void> {
       deleteLocalScanFile(p.processedUri);
     }
   }
+}
+
+export async function updatePageOcrText(
+  pageId: string,
+  documentId: string,
+  rawText: string
+): Promise<string> {
+  const safeText = rawText.trim().slice(0, 20000);
+  if (Platform.OS === 'web') {
+    webUpdatePage(pageId, documentId, { ocrText: safeText });
+    return safeText;
+  }
+  const db = await getDb();
+  await db.runAsync(
+    'UPDATE pages SET ocr_text = ? WHERE id = ? AND document_id = ?',
+    [safeText, pageId, documentId]
+  );
+  await db.runAsync('UPDATE documents SET updated_at = ? WHERE id = ?', [
+    Date.now(),
+    documentId,
+  ]);
+  return safeText;
+}
+
+export async function searchDocumentIdsByOcrText(query: string): Promise<string[]> {
+  const cleaned = query.trim();
+  if (!cleaned) return [];
+  if (Platform.OS === 'web') {
+    return webSearchDocumentIdsByOcrText(cleaned);
+  }
+  const db = await getDb();
+  const pattern = `%${cleaned}%`;
+  const rows = await db.getAllAsync<{ document_id: string }>(
+    'SELECT DISTINCT document_id FROM pages WHERE ocr_text LIKE ? COLLATE NOCASE',
+    [pattern]
+  );
+  return rows.map((r) => r.document_id);
 }
 
 export async function listBarcodeHistory(): Promise<BarcodeHistoryItem[]> {

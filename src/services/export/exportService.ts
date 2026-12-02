@@ -6,6 +6,7 @@ import { degrees, PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import { Platform } from 'react-native';
 import { ScanDocument, ScannedPage } from '../../types/scanner';
 import { sanitizeFilename } from '../../utils/fileValidation';
+import { buildSearchablePdfLines } from '../../utils/ocrText';
 import { sanitizeDocumentTitle } from '../storage/database';
 
 export type PdfPageSize = 'a4' | 'letter' | 'fit';
@@ -117,6 +118,11 @@ export async function generateDocumentPdf(params: {
       ? await pdfDoc.embedFont(StandardFonts.HelveticaBold)
       : null;
 
+  const hasAnyOcr = pages.some((p) => Boolean(p.ocrText?.trim()));
+  const searchableFont = hasAnyOcr
+    ? await pdfDoc.embedFont(StandardFonts.Helvetica)
+    : null;
+
   const compress = QUALITY_MAP[quality];
   const marginPt = MARGIN_PT_MAP[margin];
 
@@ -165,6 +171,25 @@ export async function generateDocumentPdf(params: {
       width: drawW,
       height: drawH,
     });
+
+    // Embed invisible selectable text layer for Searchable PDF support (Ctrl+F)
+    if (searchableFont && pageItem.ocrText?.trim()) {
+      const lines = buildSearchablePdfLines(pageItem.ocrText, 84, 58);
+      const fontSize = 10;
+      const lineStep = Math.max(12, Math.floor((drawH - 24) / Math.max(1, lines.length)));
+      for (let li = 0; li < lines.length; li++) {
+        const yPos = drawY + drawH - 20 - li * lineStep;
+        if (yPos < drawY + 6) break;
+        pdfPage.drawText(lines[li], {
+          x: drawX + 12,
+          y: yPos,
+          size: fontSize,
+          font: searchableFont,
+          color: rgb(0, 0, 0),
+          opacity: 0,
+        });
+      }
+    }
 
     if (includeWatermark && font) {
       const wmText = 'CONFIDENTIAL';

@@ -101,6 +101,19 @@ export function webUpdatePage(
   webSyncSummary(documentId);
 }
 
+export function webSearchDocumentIdsByOcrText(query: string): string[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const allPages = readJson<ScannedPage[]>(WEB_PAGES_KEY, []);
+  const ids = new Set<string>();
+  for (const p of allPages) {
+    if (p.ocrText && p.ocrText.toLowerCase().includes(q)) {
+      ids.add(p.documentId);
+    }
+  }
+  return Array.from(ids);
+}
+
 export function webMovePage(
   documentId: string,
   pageId: string,

@@ -52,6 +52,7 @@ export interface ScannedPage {
   rotation: 0 | 90 | 180 | 270;
   filter: FilterPreset;
   adjustments: AdjustmentSettings;
+  ocrText?: string;
   createdAt: number; // Unix ms stored internally only; display via dateFormat.ts
 }
 

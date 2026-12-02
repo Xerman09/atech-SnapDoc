@@ -26,6 +26,7 @@ import { CaptureScreen } from './src/screens/CaptureScreen';
 import { CropAndEnhanceScreen } from './src/screens/CropAndEnhanceScreen';
 import { DocumentDetailScreen } from './src/screens/DocumentDetailScreen';
 import { ExportScreen } from './src/screens/ExportScreen';
+import { ExtractTextScreen } from './src/screens/ExtractTextScreen';
 import { LegalDocumentScreen } from './src/screens/LegalDocumentScreen';
 import { LockScreen } from './src/screens/LockScreen';
 import { OnboardingConsentScreen } from './src/screens/OnboardingConsentScreen';
@@ -49,8 +50,10 @@ import {
   movePageOrder,
   renameDocument,
   reversePageOrder,
+  searchDocumentIdsByOcrText,
   updateDocumentFolder,
   updatePage,
+  updatePageOcrText,
   wipeAllDatabaseData,
 } from './src/services/storage/database';
 import { deleteAllScanFiles } from './src/services/storage/localFiles';
@@ -78,6 +81,7 @@ type ActiveRoute =
   | 'qr'
   | 'capture'
   | 'edit'
+  | 'extract_text'
   | 'document'
   | 'export'
   | 'settings'
@@ -96,6 +100,11 @@ function MainApp() {
 
   const [documents, setDocuments] = useState<ScanDocument[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [ocrMatchedDocIds, setOcrMatchedDocIds] = useState<Set<string>>(new Set());
+  const [textPageContext, setTextPageContext] = useState<{
+    page: ScannedPage;
+    index: number;
+  } | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<'All' | DocumentFolder>('All');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'az' | 'pages'>('newest');
   const [selectMode, setSelectMode] = useState(false);
@@ -163,6 +172,11 @@ function MainApp() {
         setRoute(legalReturnRoute);
         return true;
       }
+      if (route === 'extract_text') {
+        setTextPageContext(null);
+        setRoute('document');
+        return true;
+      }
       if (route === 'export') {
         setRoute('document');
         return true;
@@ -198,12 +212,34 @@ function MainApp() {
     return () => sub.remove();
   }, [route, legalReturnRoute, activeDoc]);
 
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setOcrMatchedDocIds(new Set());
+      return;
+    }
+    let active = true;
+    searchDocumentIdsByOcrText(q)
+      .then((ids) => {
+        if (active) setOcrMatchedDocIds(new Set(ids));
+      })
+      .catch(() => {
+        if (active) setOcrMatchedDocIds(new Set());
+      });
+    return () => {
+      active = false;
+    };
+  }, [searchQuery, documents]);
+
   const filteredDocuments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const filtered = documents.filter((d) => {
       const folderOk =
         selectedFolder === 'All' || (d.folder ?? 'General') === selectedFolder;
-      const queryOk = !q || d.title.toLowerCase().includes(q);
+      const queryOk =
+        !q ||
+        d.title.toLowerCase().includes(q) ||
+        ocrMatchedDocIds.has(d.id);
       return folderOk && queryOk;
     });
     return [...filtered].sort((a, b) => {
@@ -212,7 +248,7 @@ function MainApp() {
       if (sortOrder === 'pages') return b.pageCount - a.pageCount;
       return b.updatedAt - a.updatedAt;
     });
-  }, [documents, searchQuery, selectedFolder, sortOrder]);
+  }, [documents, searchQuery, selectedFolder, sortOrder, ocrMatchedDocIds]);
 
   const openLegal = (docId: LegalDocId, returnTo: 'onboarding' | 'settings') => {
     setActiveLegalDoc(docId);
@@ -474,6 +510,27 @@ function MainApp() {
     );
   }
 
+  if (route === 'extract_text' && activeDoc && textPageContext) {
+    return (
+      <>
+        <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
+        <ExtractTextScreen
+          documentTitle={activeDoc.title}
+          page={textPageContext.page}
+          pageNumber={textPageContext.index + 1}
+          onSaveText={async (nextText) => {
+            await updatePageOcrText(textPageContext.page.id, activeDoc.id, nextText);
+            await refreshDocuments();
+          }}
+          onBack={() => {
+            setTextPageContext(null);
+            setRoute('document');
+          }}
+        />
+      </>
+    );
+  }
+
   if (route === 'document' && activeDoc) {
     return (
       <>
@@ -501,6 +558,10 @@ function MainApp() {
             setEditingPageId(page.id);
             setPendingUri(page.originalUri);
             setRoute('edit');
+          }}
+          onExtractTextPage={(page, index) => {
+            setTextPageContext({ page, index });
+            setRoute('extract_text');
           }}
           onDuplicatePage={async (page) => {
             await duplicatePage(activeDoc.id, page);
@@ -755,6 +816,44 @@ function MainApp() {
                 </Text>
                 <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
                   Offline decode & scan history
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={async () => {
+                  if (documents.length === 0) {
+                    Alert.alert(
+                      'No Scanned Pages Yet',
+                      'Scan or import a document first to index or extract searchable text.'
+                    );
+                    return;
+                  }
+                  const pages = await listPagesByDocument(documents[0].id);
+                  if (pages.length === 0) return;
+                  setActiveDoc(documents[0]);
+                  setActivePages(pages);
+                  setTextPageContext({ page: pages[0], index: 0 });
+                  setRoute('extract_text');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Extract and index searchable text"
+                style={({ pressed }) => [
+                  styles.toolCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name="text-outline" size={20} color={colors.accent} />
+                </View>
+                <Text style={[styles.toolCardTitle, { color: colors.textPrimary }]}>
+                  Extract Text
+                </Text>
+                <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
+                  Searchable PDF & .txt export
                 </Text>
               </Pressable>
             </View>

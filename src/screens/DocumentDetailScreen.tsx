@@ -36,6 +36,7 @@ interface DocumentDetailScreenProps {
   onAddPageCamera: () => void;
   onAddPageGallery: () => void;
   onEditPage: (page: ScannedPage) => void;
+  onExtractTextPage?: (page: ScannedPage, index: number) => void;
   onDuplicatePage: (page: ScannedPage) => void;
   onReversePages: () => void;
   onApplyFilterToAll?: (
@@ -71,6 +72,7 @@ export function DocumentDetailScreen({
   onAddPageCamera,
   onAddPageGallery,
   onEditPage,
+  onExtractTextPage,
   onDuplicatePage,
   onReversePages,
   onApplyFilterToAll,
@@ -400,6 +402,29 @@ export function DocumentDetailScreen({
                   >
                     <Text style={[styles.miniBtnText, { color: colors.accent }]}>Crop & Filter</Text>
                   </Pressable>
+                  {onExtractTextPage ? (
+                    <Pressable
+                      onPress={() => onExtractTextPage(item, index)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Extract or edit searchable text for page ${index + 1}`}
+                      style={[
+                        styles.miniBtn,
+                        {
+                          borderColor: item.ocrText ? colors.accent : colors.border,
+                          backgroundColor: item.ocrText ? colors.accentSoft : colors.background,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.miniBtnText,
+                          { color: item.ocrText ? colors.accent : colors.textPrimary },
+                        ]}
+                      >
+                        {item.ocrText ? 'Text ✓' : 'Text'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     onPress={() => onDuplicatePage(item)}
                     accessibilityRole="button"
