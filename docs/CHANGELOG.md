@@ -2,7 +2,10 @@
 
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
-## [Unreleased] — Dec 2, 2026
+## [2.0.0] — Dec 2, 2026
+### Release v2.0.0 — CamScanner & Notebloc Offline Suite (Phases 9–16)
+- Bumped app version to `2.0.0` (`android.versionCode: 19`) in `app.json`, `package.json`, and `src/constants/legal.ts` to publish the full Phases 9–16 CamScanner & Notebloc offline suite release.
+
 ### Added (Encrypted Backup Restore)
 - Added `restoreEncryptedSnapDocBackup` in `src/services/storage/backupService.ts` (`zod`-validated, MAC-verified passphrase decryption) and wired **Restore Encrypted Backup (.snapdoc)** in `src/screens/SettingsScreen.tsx` and `App.tsx`.
 

@@ -16,8 +16,8 @@ export const BUSINESS_INFO = {
   appName: 'SnapDoc',
   developerName: 'Atech System',
   supportEmail: 'support@atechsystem.local',
-  appVersion: '1.0.18',
-  releaseDateMs: Date.UTC(2026, 10, 15, 0, 25, 0),
+  appVersion: '2.0.0',
+  releaseDateMs: Date.UTC(2026, 11, 2, 0, 0, 0),
 };
 
 export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
