@@ -1,7 +1,7 @@
 {
-  "version": "2.0.0",
-  "apkUrl": "https://github.com/Xerman09/atech-SnapDoc/releases/download/v2.0.0/snapdoc-2.0.0.apk",
-  "sha256": "9a2ff8adff4e74765fc271b91e83d16110b4c9cbde839202b75974174c7493d0",
-  "notes": "New SnapDoc v2.0.0 release with improved scanning, safe area fixes, and shadow-removal filters.",
-  "releasedAt": 1796188722550
+  "version": "2.0.1",
+  "apkUrl": "https://github.com/Xerman09/atech-SnapDoc/releases/download/v2.0.1/snapdoc-2.0.1.apk",
+  "sha256": "bcef9e2c7f3c3bed702bc63b1af0a5eedbba272be698df6a3ca665d50cecf56a",
+  "notes": "New SnapDoc v2.0.1 release with improved scanning, safe area fixes, and shadow-removal filters.",
+  "releasedAt": 1796194099768
 }
