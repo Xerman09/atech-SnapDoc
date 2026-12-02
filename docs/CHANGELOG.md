@@ -3,6 +3,11 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 10.1 — Offline Barcode Parser & SQLite Scan History)
+- Added `src/utils/barcodeParser.ts` with `zod` validation for safe `http`/`https` URLs, Wi-Fi, vCard, Email, Phone, and 1D product barcodes (blocking unsafe URI schemes).
+- Added parameterized `barcode_history` SQLite table & CRUD (`listBarcodeHistory`, `addBarcodeHistoryItem`, `deleteBarcodeHistoryItem`, `clearBarcodeHistory`) in `src/services/storage/database.ts` with Web fallback in `src/services/storage/webDbFallback.ts`.
+- Added unit tests in `src/__tests__/barcodeParser.test.ts`.
+
 ### Added (Phase 9.4 — Notebloc Quick Workflows: Filter All & 1-Tap Quick Share PDF)
 - Added **Apply Filter to All Pages** (`Filter All` chip + preset modal + live progress banner) in `src/screens/DocumentDetailScreen.tsx` and wired batch offline reprocessing in `App.tsx`.
 - Added **1-Tap Quick Share PDF** button in the `DocumentDetailScreen` header to generate and share an A4 balanced PDF immediately without opening the full Export configurator.

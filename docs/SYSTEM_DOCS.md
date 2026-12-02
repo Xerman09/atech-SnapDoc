@@ -40,6 +40,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | 5-Item Bottom Navigation Shell | Completed | Phase 9.2 | `BottomNavBar` (`Home`, `Files`, raised center `Scan`, `Tools`, `Settings`) + dedicated Files & Tools Hub views |
 | Progressive Dual-Pass Preview | Completed | Phase 9.3 | Cached `600px` warped RGBA preview buffer for fast interactive filter tweaks + full-res `2000px` render on Save |
 | Notebloc Quick Workflows | Completed | Phase 9.4 | One-tap **Apply Filter to All Pages** batch processor + **1-Tap Quick Share PDF** in `DocumentDetailScreen` |
+| QR & Barcode Parser + Local History DB | Completed | Phase 10.1 | `zod`-validated `barcodeParser.ts` (HTTP/HTTPS allowlist, Wi-Fi, vCard, Email, Phone, 1D Barcodes) + `barcode_history` SQLite table |
 
 ---
 

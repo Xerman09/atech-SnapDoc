@@ -1,7 +1,13 @@
-import { DocumentFolder, ScanDocument, ScannedPage } from '../../types/scanner';
+import {
+  BarcodeHistoryItem,
+  DocumentFolder,
+  ScanDocument,
+  ScannedPage,
+} from '../../types/scanner';
 
 const WEB_DOCS_KEY = 'snapdoc_web_documents';
 const WEB_PAGES_KEY = 'snapdoc_web_pages';
+const WEB_BARCODES_KEY = 'snapdoc_web_barcode_history';
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -139,7 +145,30 @@ export function webDeleteDocument(documentId: string): void {
   writeJson(WEB_PAGES_KEY, pages);
 }
 
+export function webListBarcodeHistory(): BarcodeHistoryItem[] {
+  return readJson<BarcodeHistoryItem[]>(WEB_BARCODES_KEY, []).sort(
+    (a, b) => b.scannedAt - a.scannedAt
+  );
+}
+
+export function webAddBarcodeHistory(item: BarcodeHistoryItem): BarcodeHistoryItem {
+  const list = webListBarcodeHistory();
+  list.unshift(item);
+  writeJson(WEB_BARCODES_KEY, list.slice(0, 100));
+  return item;
+}
+
+export function webDeleteBarcodeHistory(id: string): void {
+  const list = webListBarcodeHistory().filter((item) => item.id !== id);
+  writeJson(WEB_BARCODES_KEY, list);
+}
+
+export function webClearBarcodeHistory(): void {
+  writeJson(WEB_BARCODES_KEY, []);
+}
+
 export function webWipeAll(): void {
   writeJson(WEB_DOCS_KEY, []);
   writeJson(WEB_PAGES_KEY, []);
+  writeJson(WEB_BARCODES_KEY, []);
 }

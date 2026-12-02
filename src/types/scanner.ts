@@ -62,3 +62,18 @@ export interface ScanDocument {
   createdAt: number; // Unix ms stored internally only; display via dateFormat.ts
   updatedAt: number; // Unix ms stored internally only; display via dateFormat.ts
 }
+
+export interface BarcodeHistoryItem {
+  id: string;
+  format: string;
+  rawValue: string;
+  payloadType:
+    | 'url'
+    | 'wifi'
+    | 'vcard'
+    | 'email'
+    | 'phone'
+    | 'product_barcode'
+    | 'plain_text';
+  scannedAt: number; // Unix ms stored internally only; display via dateFormat.ts
+}

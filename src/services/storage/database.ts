@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { z } from 'zod';
 import {
   AdjustmentSettings,
+  BarcodeHistoryItem,
   CropQuad,
   DocumentFolder,
   FilterPreset,
@@ -11,10 +12,14 @@ import {
 } from '../../types/scanner';
 import { deleteLocalScanFile } from './localFiles';
 import {
+  webAddBarcodeHistory,
   webAddPage,
+  webClearBarcodeHistory,
   webCreateDocument,
+  webDeleteBarcodeHistory,
   webDeleteDocument,
   webDeletePage,
+  webListBarcodeHistory,
   webListDocuments,
   webListPages,
   webMovePage,
@@ -94,6 +99,13 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
           adjustments_json TEXT NOT NULL,
           created_at INTEGER NOT NULL,
           FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS barcode_history (
+          id TEXT PRIMARY KEY NOT NULL,
+          format TEXT NOT NULL,
+          raw_value TEXT NOT NULL,
+          payload_type TEXT NOT NULL,
+          scanned_at INTEGER NOT NULL
         );
       `);
       try {
@@ -549,11 +561,78 @@ export async function deleteDocument(documentId: string): Promise<void> {
   }
 }
 
+export async function listBarcodeHistory(): Promise<BarcodeHistoryItem[]> {
+  if (Platform.OS === 'web') {
+    return webListBarcodeHistory();
+  }
+  const db = await getDb();
+  const rows = await db.getAllAsync<{
+    id: string;
+    format: string;
+    raw_value: string;
+    payload_type: BarcodeHistoryItem['payloadType'];
+    scanned_at: number;
+  }>('SELECT * FROM barcode_history ORDER BY scanned_at DESC LIMIT 100');
+
+  return rows.map((row) => ({
+    id: row.id,
+    format: row.format,
+    rawValue: row.raw_value,
+    payloadType: row.payload_type,
+    scannedAt: row.scanned_at,
+  }));
+}
+
+export async function addBarcodeHistoryItem(params: {
+  format: string;
+  rawValue: string;
+  payloadType: BarcodeHistoryItem['payloadType'];
+}): Promise<BarcodeHistoryItem> {
+  const safeFormat = params.format.trim().slice(0, 32) || 'qr';
+  const safeRaw = params.rawValue.trim().slice(0, 4096);
+  const item: BarcodeHistoryItem = {
+    id: `bc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    format: safeFormat,
+    rawValue: safeRaw,
+    payloadType: params.payloadType,
+    scannedAt: Date.now(),
+  };
+
+  if (Platform.OS === 'web') {
+    return webAddBarcodeHistory(item);
+  }
+
+  const db = await getDb();
+  await db.runAsync(
+    'INSERT INTO barcode_history (id, format, raw_value, payload_type, scanned_at) VALUES (?, ?, ?, ?, ?)',
+    [item.id, item.format, item.rawValue, item.payloadType, item.scannedAt]
+  );
+  return item;
+}
+
+export async function deleteBarcodeHistoryItem(id: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    webDeleteBarcodeHistory(id);
+    return;
+  }
+  const db = await getDb();
+  await db.runAsync('DELETE FROM barcode_history WHERE id = ?', [id]);
+}
+
+export async function clearBarcodeHistory(): Promise<void> {
+  if (Platform.OS === 'web') {
+    webClearBarcodeHistory();
+    return;
+  }
+  const db = await getDb();
+  await db.execAsync('DELETE FROM barcode_history;');
+}
+
 export async function wipeAllDatabaseData(): Promise<void> {
   if (Platform.OS === 'web') {
     webWipeAll();
     return;
   }
   const db = await getDb();
-  await db.execAsync('DELETE FROM pages; DELETE FROM documents;');
+  await db.execAsync('DELETE FROM pages; DELETE FROM documents; DELETE FROM barcode_history;');
 }
