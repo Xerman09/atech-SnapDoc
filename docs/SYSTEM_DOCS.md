@@ -43,6 +43,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | QR & Barcode Parser + Local History DB | Completed | Phase 10.1 | `zod`-validated `barcodeParser.ts` (HTTP/HTTPS allowlist, Wi-Fi, vCard, Email, Phone, 1D Barcodes) + `barcode_history` SQLite table |
 | Offline QR & Barcode Scanner Screen | Completed | Phase 10.2 | `QrScannerScreen` (`expo-camera` live scan, torch, safe link confirm, Share/Copy, local history, Web fallback) wired into Tools Hub |
 | Smart Capture Blur Detection | Completed | Phase 10.3 | Offline Laplacian variance sharpness check (`assessImageSharpness` / `checkCapturedImageSharpness`) with Retake prompt in `CaptureScreen` |
+| Passport & Book Capture Templates | Completed | Phase 10.4 | CamScanner-style horizontal capture mode strip (`Single`, `Batch`, `ID Card`, `Passport` fold guide, `Book` center spine guide) |
 
 ---
 

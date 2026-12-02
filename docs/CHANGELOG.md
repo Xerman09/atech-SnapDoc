@@ -3,6 +3,10 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 10.4 — Passport & Book Capture Templates + Mode Strip)
+- Upgraded `src/screens/CaptureScreen.tsx` with a horizontal CamScanner-style capture mode strip (`Single`, `Batch`, `ID Card`, `Passport`, `Book`).
+- Added **Passport Spread** (horizontal center-fold guide) and **Book 2-Page Spread** (vertical center-spine guide) framing overlays.
+
 ### Added (Phase 10.3 — Smart Capture Blur Detection)
 - Added `computeLaplacianVariance` and `assessImageSharpness` in `src/services/cv/edgeDetector.ts` and `checkCapturedImageSharpness` in `src/services/cv/imagePipeline.ts`.
 - Wired a post-capture blur warning (*"Image Looks Blurry — Retake / Keep Anyway"*) into `src/screens/CaptureScreen.tsx` and added unit test coverage in `src/__tests__/cvAndFilters.test.ts`.

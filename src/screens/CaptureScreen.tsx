@@ -5,6 +5,7 @@ import {
   GestureResponderEvent,
   Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -27,13 +28,23 @@ interface CaptureScreenProps {
   onCancel: () => void;
 }
 
+type CaptureMode = 'single' | 'batch' | 'id_card' | 'passport' | 'book';
+
+const CAPTURE_MODES: { id: CaptureMode; label: string }[] = [
+  { id: 'single', label: 'Single' },
+  { id: 'batch', label: 'Batch' },
+  { id: 'id_card', label: 'ID Card' },
+  { id: 'passport', label: 'Passport' },
+  { id: 'book', label: 'Book' },
+];
+
 export function CaptureScreen({ onCaptured, onCancel }: CaptureScreenProps) {
   const { colors } = useTheme();
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>('back');
   const [torch, setTorch] = useState(false);
-  const [scanMode, setScanMode] = useState<'single' | 'batch' | 'id_card'>('single');
+  const [scanMode, setScanMode] = useState<CaptureMode>('single');
   const [showGrid, setShowGrid] = useState(true);
   const [timerOn, setTimerOn] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -234,25 +245,6 @@ export function CaptureScreen({ onCaptured, onCancel }: CaptureScreenProps) {
             <Text style={styles.overlayBtnText}>Grid</Text>
           </Pressable>
           <Pressable
-            onPress={() => {
-              setIdFrontUri(null);
-              setBatchAssets([]);
-              setScanMode((prev) =>
-                prev === 'single' ? 'batch' : prev === 'batch' ? 'id_card' : 'single'
-              );
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Switch scan mode between Single, Batch, and ID Card"
-            style={[
-              styles.overlayBtn,
-              scanMode !== 'single' && styles.overlayBtnActive,
-            ]}
-          >
-            <Text style={styles.overlayBtnText}>
-              {scanMode === 'batch' ? 'Batch' : scanMode === 'id_card' ? 'ID Card' : 'Single'}
-            </Text>
-          </Pressable>
-          <Pressable
             onPress={() => setTimerOn((prev) => !prev)}
             accessibilityRole="button"
             accessibilityState={{ selected: timerOn }}
@@ -310,10 +302,16 @@ export function CaptureScreen({ onCaptured, onCancel }: CaptureScreenProps) {
             <View style={[styles.gridLineH, { top: '66.66%' }]} />
           </View>
         ) : null}
-        {scanMode === 'id_card' ? (
+        {scanMode === 'id_card' || scanMode === 'passport' || scanMode === 'book' ? (
           <View style={styles.idPromptBanner} pointerEvents="none">
             <Text style={styles.idPromptText}>
-              {idFrontUri ? 'Step 2/2: Scan BACK of ID Card' : 'Step 1/2: Scan FRONT of ID Card'}
+              {scanMode === 'id_card'
+                ? idFrontUri
+                  ? 'Step 2/2: Scan BACK of ID Card'
+                  : 'Step 1/2: Scan FRONT of ID Card'
+                : scanMode === 'passport'
+                  ? 'Align open passport spread along center fold'
+                  : 'Align book spine on center line (use Split 2P next)'}
             </Text>
           </View>
         ) : null}
@@ -321,6 +319,8 @@ export function CaptureScreen({ onCaptured, onCancel }: CaptureScreenProps) {
           style={[
             styles.frameGuide,
             scanMode === 'id_card' && styles.idFrameGuide,
+            scanMode === 'passport' && styles.passportFrameGuide,
+            scanMode === 'book' && styles.bookFrameGuide,
           ]}
           pointerEvents="none"
         >
@@ -328,8 +328,39 @@ export function CaptureScreen({ onCaptured, onCancel }: CaptureScreenProps) {
           <View style={[styles.corner, styles.cornerTR]} />
           <View style={[styles.corner, styles.cornerBL]} />
           <View style={[styles.corner, styles.cornerBR]} />
+          {scanMode === 'passport' ? <View style={styles.passportFoldLine} /> : null}
+          {scanMode === 'book' ? <View style={styles.bookSpineLine} /> : null}
         </View>
       </Pressable>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.modeStrip}
+        style={styles.modeStripScroll}
+      >
+        {CAPTURE_MODES.map((m) => {
+          const active = scanMode === m.id;
+          return (
+            <Pressable
+              key={m.id}
+              onPress={() => {
+                setIdFrontUri(null);
+                setBatchAssets([]);
+                setScanMode(m.id);
+              }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${m.label} scan mode`}
+              style={[styles.modePill, active && styles.modePillActive]}
+            >
+              <Text style={[styles.modePillText, active && styles.modePillTextActive]}>
+                {m.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       <View style={styles.bottomControls}>
         <Pressable
@@ -643,5 +674,62 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 64,
     fontWeight: '800',
+  },
+  passportFrameGuide: {
+    top: '18%',
+    bottom: '18%',
+    left: '8%',
+    right: '8%',
+  },
+  bookFrameGuide: {
+    top: '12%',
+    bottom: '12%',
+    left: '5%',
+    right: '5%',
+  },
+  passportFoldLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: '50%',
+    height: 1.5,
+    backgroundColor: 'rgba(56, 189, 248, 0.85)',
+  },
+  bookSpineLine: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: '50%',
+    width: 2,
+    backgroundColor: 'rgba(56, 189, 248, 0.9)',
+  },
+  modeStripScroll: {
+    maxHeight: 46,
+    backgroundColor: '#000000',
+  },
+  modeStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    gap: 8,
+  },
+  modePill: {
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  modePillActive: {
+    backgroundColor: '#2563EB',
+  },
+  modePillText: {
+    color: '#CBD5E1',
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  modePillTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
 });
