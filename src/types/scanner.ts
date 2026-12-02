@@ -40,6 +40,8 @@ export interface AdjustmentSettings {
   stamp?: StampPreset; // optional rubber-stamp overlay
   signatureStrokes?: NormalizedStroke[]; // freehand signature strokes
   eraserStrokes?: NormalizedStroke[]; // interactive white paper brush strokes
+  highlightStrokes?: NormalizedStroke[]; // translucent yellow highlighter strokes
+  redactionStrokes?: NormalizedStroke[]; // irreversible opaque black redaction strokes
 }
 
 export interface ScannedPage {

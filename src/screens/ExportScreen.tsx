@@ -46,6 +46,8 @@ export function ExportScreen({ document, pages, onBack }: ExportScreenProps) {
   const [pageRangeInput, setPageRangeInput] = useState('All');
   const [includePageNumbers, setIncludePageNumbers] = useState(true);
   const [includeWatermark, setIncludeWatermark] = useState(false);
+  const [watermarkText, setWatermarkText] = useState('CONFIDENTIAL');
+  const [watermarkTiled, setWatermarkTiled] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const selectedPages = useMemo(() => {
@@ -79,6 +81,8 @@ export function ExportScreen({ document, pages, onBack }: ExportScreenProps) {
         quality,
         includePageNumbers,
         includeWatermark,
+        watermarkText,
+        watermarkTiled,
       });
       const sizeKb = Math.max(1, Math.round(sizeBytes / 1024));
       if (destination === 'download') {
@@ -341,6 +345,50 @@ export function ExportScreen({ document, pages, onBack }: ExportScreenProps) {
                 </Text>
               </Pressable>
             </View>
+            {includeWatermark ? (
+              <View style={{ gap: 8, marginTop: 8 }}>
+                <TextInput
+                  value={watermarkText}
+                  onChangeText={setWatermarkText}
+                  maxLength={48}
+                  placeholder="Custom watermark text (e.g. For Verification Only)"
+                  placeholderTextColor={colors.textMuted}
+                  accessibilityLabel="Custom PDF watermark text"
+                  style={[
+                    styles.nameInput,
+                    {
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                    },
+                  ]}
+                />
+                <Pressable
+                  onPress={() => setWatermarkTiled((prev) => !prev)}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: watermarkTiled }}
+                  accessibilityLabel="Toggle tiled watermark grid"
+                  style={[
+                    styles.chip,
+                    {
+                      borderColor: watermarkTiled ? colors.accent : colors.border,
+                      backgroundColor: watermarkTiled
+                        ? colors.accentSoft
+                        : colors.background,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: watermarkTiled ? colors.accent : colors.textPrimary },
+                    ]}
+                  >
+                    {watermarkTiled ? 'Layout: Tiled Grid (3×2)' : 'Layout: Center Diagonal'}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         ) : (
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

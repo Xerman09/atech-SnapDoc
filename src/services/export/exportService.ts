@@ -6,7 +6,10 @@ import { degrees, PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import { Platform } from 'react-native';
 import { ScanDocument, ScannedPage } from '../../types/scanner';
 import { sanitizeFilename } from '../../utils/fileValidation';
-import { buildSearchablePdfLines } from '../../utils/ocrText';
+import {
+  buildSearchablePdfLines,
+  sanitizeForPdfStandardFont,
+} from '../../utils/ocrText';
 import { sanitizeDocumentTitle } from '../storage/database';
 
 export type PdfPageSize = 'a4' | 'letter' | 'fit';
@@ -93,6 +96,8 @@ export async function generateDocumentPdf(params: {
   quality: ExportQualityPreset;
   includePageNumbers?: boolean;
   includeWatermark?: boolean;
+  watermarkText?: string;
+  watermarkTiled?: boolean;
 }): Promise<{ uri: string; sizeBytes: number }> {
   const {
     document,
@@ -102,6 +107,8 @@ export async function generateDocumentPdf(params: {
     quality,
     includePageNumbers = false,
     includeWatermark = false,
+    watermarkText = 'CONFIDENTIAL',
+    watermarkTiled = false,
   } = params;
   if (pages.length === 0) {
     throw new Error('Cannot export an empty document.');
@@ -192,18 +199,37 @@ export async function generateDocumentPdf(params: {
     }
 
     if (includeWatermark && font) {
-      const wmText = 'CONFIDENTIAL';
-      const wmSize = Math.max(24, Math.min(48, Math.round(targetW * 0.075)));
-      const wmWidth = font.widthOfTextAtSize(wmText, wmSize);
-      pdfPage.drawText(wmText, {
-        x: Math.max(20, (targetW - wmWidth * 0.7) / 2),
-        y: targetH * 0.42,
-        size: wmSize,
-        font,
-        color: rgb(0.75, 0.14, 0.14),
-        opacity: 0.18,
-        rotate: degrees(32),
-      });
+      const wmText =
+        sanitizeForPdfStandardFont(watermarkText.trim()).slice(0, 48) ||
+        'CONFIDENTIAL';
+      if (watermarkTiled) {
+        const wmSize = Math.max(14, Math.min(22, Math.round(targetW * 0.032)));
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 2; col++) {
+            pdfPage.drawText(wmText, {
+              x: targetW * (0.1 + col * 0.45),
+              y: targetH * (0.18 + row * 0.3),
+              size: wmSize,
+              font,
+              color: rgb(0.75, 0.14, 0.14),
+              opacity: 0.16,
+              rotate: degrees(32),
+            });
+          }
+        }
+      } else {
+        const wmSize = Math.max(20, Math.min(44, Math.round(targetW * 0.068)));
+        const wmWidth = font.widthOfTextAtSize(wmText, wmSize);
+        pdfPage.drawText(wmText, {
+          x: Math.max(20, (targetW - wmWidth * 0.7) / 2),
+          y: targetH * 0.42,
+          size: wmSize,
+          font,
+          color: rgb(0.75, 0.14, 0.14),
+          opacity: 0.18,
+          rotate: degrees(32),
+        });
+      }
     }
 
     if (includePageNumbers && font) {

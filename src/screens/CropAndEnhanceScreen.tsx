@@ -118,7 +118,9 @@ export function CropAndEnhanceScreen({
   );
   const [busy, setBusy] = useState(false);
   const [activeCorner, setActiveCorner] = useState<CornerKey | null>(null);
-  const [eraserMode, setEraserMode] = useState(false);
+  const [brushTool, setBrushTool] = useState<'none' | 'eraser' | 'highlight' | 'redact'>('none');
+  const brushToolRef = useRef(brushTool);
+  brushToolRef.current = brushTool;
   const [comparingOriginal, setComparingOriginal] = useState(false);
   const [liveEraserStroke, setLiveEraserStroke] = useState<{ x: number; y: number }[]>([]);
   const [signatureOpen, setSignatureOpen] = useState(false);
@@ -248,10 +250,14 @@ export function CropAndEnhanceScreen({
         onPanResponderRelease: () => {
           setLiveEraserStroke((stroke) => {
             if (stroke.length > 0) {
-              const nextAdj = {
-                ...adjustmentsRef.current,
-                eraserStrokes: [...(adjustmentsRef.current.eraserStrokes ?? []), stroke],
-              };
+              const tool = brushToolRef.current;
+              const cur = adjustmentsRef.current;
+              const nextAdj: AdjustmentSettings =
+                tool === 'highlight'
+                  ? { ...cur, highlightStrokes: [...(cur.highlightStrokes ?? []), stroke] }
+                  : tool === 'redact'
+                    ? { ...cur, redactionStrokes: [...(cur.redactionStrokes ?? []), stroke] }
+                    : { ...cur, eraserStrokes: [...(cur.eraserStrokes ?? []), stroke] };
               setAdjustments(nextAdj);
               runProcessing(filterRef.current, nextAdj);
             }
@@ -434,7 +440,7 @@ export function CropAndEnhanceScreen({
           </View>
         ) : null}
 
-        {step === 'enhance' && eraserMode ? (
+        {step === 'enhance' && brushTool !== 'none' ? (
           <View
             {...eraserResponder.panHandlers}
             style={{
@@ -452,8 +458,14 @@ export function CropAndEnhanceScreen({
                     .map((p) => `${p.x * imgRect.width},${p.y * imgRect.height}`)
                     .join(' ')}
                   fill="none"
-                  stroke="#FFFFFF"
-                  strokeWidth={18}
+                  stroke={
+                    brushTool === 'highlight'
+                      ? 'rgba(250, 204, 21, 0.55)'
+                      : brushTool === 'redact'
+                        ? '#000000'
+                        : '#FFFFFF'
+                  }
+                  strokeWidth={brushTool === 'highlight' ? 22 : 18}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -884,35 +896,103 @@ export function CropAndEnhanceScreen({
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => setEraserMode((prev) => !prev)}
+              onPress={() =>
+                setBrushTool((prev) => (prev === 'eraser' ? 'none' : 'eraser'))
+              }
               accessibilityRole="switch"
-              accessibilityState={{ checked: eraserMode }}
+              accessibilityState={{ checked: brushTool === 'eraser' }}
               accessibilityLabel="Toggle interactive paper eraser brush"
               style={[
                 styles.reCropBtn,
                 styles.footerHalfBtn,
                 {
-                  borderColor: eraserMode ? colors.accent : colors.border,
-                  backgroundColor: eraserMode ? colors.accentSoft : 'transparent',
+                  borderColor: brushTool === 'eraser' ? colors.accent : colors.border,
+                  backgroundColor:
+                    brushTool === 'eraser' ? colors.accentSoft : 'transparent',
                 },
               ]}
             >
               <Text
                 style={[
                   styles.reCropText,
-                  { color: eraserMode ? colors.accent : colors.textPrimary },
+                  { color: brushTool === 'eraser' ? colors.accent : colors.textPrimary },
                 ]}
               >
-                {eraserMode ? 'Brush: On' : 'Brush'}
+                {brushTool === 'eraser' ? 'Brush: On' : 'Brush'}
               </Text>
             </Pressable>
-            {adjustments.eraserStrokes && adjustments.eraserStrokes.length > 0 ? (
+            <Pressable
+              onPress={() =>
+                setBrushTool((prev) => (prev === 'highlight' ? 'none' : 'highlight'))
+              }
+              accessibilityRole="switch"
+              accessibilityState={{ checked: brushTool === 'highlight' }}
+              accessibilityLabel="Toggle translucent yellow highlighter"
+              style={[
+                styles.reCropBtn,
+                styles.footerHalfBtn,
+                {
+                  borderColor: brushTool === 'highlight' ? colors.accent : colors.border,
+                  backgroundColor:
+                    brushTool === 'highlight' ? colors.accentSoft : 'transparent',
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.reCropText,
+                  { color: brushTool === 'highlight' ? colors.accent : colors.textPrimary },
+                ]}
+              >
+                {brushTool === 'highlight' ? 'Highlight: On' : 'Highlight'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() =>
+                setBrushTool((prev) => (prev === 'redact' ? 'none' : 'redact'))
+              }
+              accessibilityRole="switch"
+              accessibilityState={{ checked: brushTool === 'redact' }}
+              accessibilityLabel="Toggle blackout redaction brush"
+              style={[
+                styles.reCropBtn,
+                styles.footerHalfBtn,
+                {
+                  borderColor: brushTool === 'redact' ? colors.danger : colors.border,
+                  backgroundColor:
+                    brushTool === 'redact' ? colors.accentSoft : 'transparent',
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.reCropText,
+                  { color: brushTool === 'redact' ? colors.danger : colors.textPrimary },
+                ]}
+              >
+                {brushTool === 'redact' ? 'Redact: On' : 'Redact'}
+              </Text>
+            </Pressable>
+            {(adjustments.eraserStrokes && adjustments.eraserStrokes.length > 0) ||
+            (adjustments.highlightStrokes && adjustments.highlightStrokes.length > 0) ||
+            (adjustments.redactionStrokes && adjustments.redactionStrokes.length > 0) ? (
               <Pressable
                 onPress={() => {
-                  const next = {
-                    ...adjustments,
-                    eraserStrokes: (adjustments.eraserStrokes ?? []).slice(0, -1),
-                  };
+                  let next = { ...adjustments };
+                  if (brushTool === 'redact' && (adjustments.redactionStrokes?.length ?? 0) > 0) {
+                    next.redactionStrokes = (adjustments.redactionStrokes ?? []).slice(0, -1);
+                  } else if (
+                    brushTool === 'highlight' &&
+                    (adjustments.highlightStrokes?.length ?? 0) > 0
+                  ) {
+                    next.highlightStrokes = (adjustments.highlightStrokes ?? []).slice(0, -1);
+                  } else if ((adjustments.eraserStrokes?.length ?? 0) > 0) {
+                    next.eraserStrokes = (adjustments.eraserStrokes ?? []).slice(0, -1);
+                  } else if ((adjustments.highlightStrokes?.length ?? 0) > 0) {
+                    next.highlightStrokes = (adjustments.highlightStrokes ?? []).slice(0, -1);
+                  } else {
+                    next.redactionStrokes = (adjustments.redactionStrokes ?? []).slice(0, -1);
+                  }
                   setAdjustments(next);
                   runProcessing(filter, next);
                 }}
@@ -927,7 +1007,7 @@ export function CropAndEnhanceScreen({
             ) : null}
             <Pressable
               onPress={() => {
-                setEraserMode(false);
+                setBrushTool('none');
                 setStep('crop');
               }}
               accessibilityRole="button"
@@ -940,7 +1020,7 @@ export function CropAndEnhanceScreen({
             </Pressable>
             <Pressable
               onPress={() => {
-                setEraserMode(false);
+                setBrushTool('none');
                 setAdjustments(DEFAULT_ADJUSTMENTS);
                 runProcessing(filter, DEFAULT_ADJUSTMENTS);
               }}

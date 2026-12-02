@@ -402,4 +402,37 @@ describe('CV geometry and scan filter engine', () => {
     const ratio = estimatePerspectiveAspectRatio(a4Quad);
     expect(ratio).toBeCloseTo(1 / Math.SQRT2, 2);
   });
+
+  it('applies translucent highlighter and irreversible blackout redaction strokes', () => {
+    const w = 100;
+    const h = 100;
+    const rgba = new Uint8Array(w * h * 4).fill(250);
+    // Dark ink pixel inside highlight area (30, 30)
+    const inkIdx = (30 * w + 30) * 4;
+    rgba[inkIdx] = 20;
+    rgba[inkIdx + 1] = 20;
+    rgba[inkIdx + 2] = 20;
+    // White paper pixel inside highlight area (32, 30)
+    const paperIdx = (30 * w + 32) * 4;
+    // Sensitive pixel inside redaction area (70, 70)
+    const redIdx = (70 * w + 70) * 4;
+
+    const out = applyScanFilterToRgba(rgba, w, h, 'original', {
+      brightness: 0,
+      contrast: 0,
+      sharpness: 0,
+      highlightStrokes: [[{ x: 0.3, y: 0.3 }]],
+      redactionStrokes: [[{ x: 0.7, y: 0.7 }]],
+    });
+
+    // Yellow highlight tints white paper (high R/G, low B) while keeping dark ink dark
+    expect(out[paperIdx]).toBeGreaterThan(230);
+    expect(out[paperIdx + 2]).toBeLessThan(120);
+    expect(out[inkIdx]).toBeLessThan(35);
+
+    // Blackout redaction zeroes RGB irreversibly
+    expect(out[redIdx]).toBe(0);
+    expect(out[redIdx + 1]).toBe(0);
+    expect(out[redIdx + 2]).toBe(0);
+  });
 });

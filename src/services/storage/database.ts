@@ -70,6 +70,8 @@ const AdjustmentsSchema = z.object({
   stamp: z.enum(['none', 'PAID', 'APPROVED', 'CONFIDENTIAL']).optional(),
   signatureStrokes: z.array(StrokeSchema).optional(),
   eraserStrokes: z.array(StrokeSchema).optional(),
+  highlightStrokes: z.array(StrokeSchema).optional(),
+  redactionStrokes: z.array(StrokeSchema).optional(),
 });
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;

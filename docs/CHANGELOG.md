@@ -3,6 +3,11 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 13 — Interactive Annotation Studio & Custom Tiled Watermarks)
+- Added translucent multiply-blend **Highlighter** (`highlightStrokes`) and irreversible opaque-black **Redaction** (`redactionStrokes`) tools in `src/services/filters/scanFilters.ts`, `src/screens/CropAndEnhanceScreen.tsx`, `src/types/scanner.ts`, and `src/services/storage/database.ts`.
+- Upgraded PDF watermarking in `src/services/export/exportService.ts` and `src/screens/ExportScreen.tsx` with custom watermark text input and **Tiled Grid (3×2)** vs **Center Diagonal** layout toggle.
+- Added unit tests in `src/__tests__/cvAndFilters.test.ts`.
+
 ### Added (Phase 12 — Offline Text Index, Searchable PDFs & Full-Text Search)
 - Added `ocr_text` column migration, `updatePageOcrText`, and `searchDocumentIdsByOcrText` in `src/services/storage/database.ts` (with Web fallback).
 - Added `src/services/ocr/ocrService.ts` (`normalizeExtractedText`, `buildSearchablePdfLines`, `exportTextToLocalFile`) and `src/screens/ExtractTextScreen.tsx` wired into `DocumentDetailScreen.tsx` and the Tools Hub.

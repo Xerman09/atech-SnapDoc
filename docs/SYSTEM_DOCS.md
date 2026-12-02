@@ -46,6 +46,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | Passport & Book Capture Templates | Completed | Phase 10.4 | CamScanner-style horizontal capture mode strip (`Single`, `Batch`, `ID Card`, `Passport` fold guide, `Book` center spine guide) |
 | Notebloc Paper Intelligence & Deep CV | Completed | Phase 11 | `Notebook Clean` ruled/grid line removal, `Erase Handwriting` Test Paper preset, perspective aspect-ratio recovery (`estimatePerspectiveAspectRatio`), and non-destructive re-edit persistence |
 | Offline Text Index & Searchable PDFs | Completed | Phase 12 | `ocr_text` SQLite column, `ExtractTextScreen` (`.txt` export & copy/share), invisible searchable PDF text layer in `pdf-lib`, and full-text library search |
+| Annotation Studio & Custom Watermarks | Completed | Phase 13 | Translucent **Highlighter** & irreversible **Blackout Redaction** brush tools in `CropAndEnhanceScreen`, plus custom text & 3×2 **Tiled Watermarks** in PDF export |
 
 ---
 

@@ -55,6 +55,59 @@ function drawNormalizedStrokes(
   }
 }
 
+function drawTranslucentHighlighter(
+  out: Uint8Array,
+  width: number,
+  height: number,
+  strokes: NormalizedStroke[],
+  radius: number
+): void {
+  const r2 = radius * radius;
+  const painted = new Uint8Array(width * height);
+  const tintDisc = (cx: number, cy: number) => {
+    const minX = Math.max(0, Math.floor(cx - radius));
+    const maxX = Math.min(width - 1, Math.ceil(cx + radius));
+    const minY = Math.max(0, Math.floor(cy - radius));
+    const maxY = Math.min(height - 1, Math.ceil(cy + radius));
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        if (dx * dx + dy * dy <= r2) {
+          const pIdx = y * width + x;
+          if (painted[pIdx]) continue;
+          painted[pIdx] = 1;
+          const idx = pIdx * 4;
+          // Multiply-style yellow highlighter: keeps dark ink readable while tinting paper yellow
+          out[idx] = Math.min(255, Math.round(out[idx] * 1.0));
+          out[idx + 1] = Math.min(255, Math.round(out[idx + 1] * 0.96));
+          out[idx + 2] = Math.round(out[idx + 2] * 0.38);
+        }
+      }
+    }
+  };
+
+  for (const stroke of strokes) {
+    if (stroke.length === 0) continue;
+    for (let i = 0; i < stroke.length; i++) {
+      const p1x = stroke[i].x * width;
+      const p1y = stroke[i].y * height;
+      if (i === 0) {
+        tintDisc(p1x, p1y);
+        continue;
+      }
+      const p0x = stroke[i - 1].x * width;
+      const p0y = stroke[i - 1].y * height;
+      const dist = Math.hypot(p1x - p0x, p1y - p0y);
+      const steps = Math.max(1, Math.ceil(dist / Math.max(1, radius * 0.45)));
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        tintDisc(p0x + (p1x - p0x) * t, p0y + (p1y - p0y) * t);
+      }
+    }
+  }
+}
+
 const STAMP_FONT_5X7: Record<string, string[]> = {
   A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
   C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
@@ -594,6 +647,30 @@ export function applyScanFilterToRgba(
       adjustments.eraserStrokes,
       [255, 255, 255],
       brushRadius,
+      { x0: 0, y0: 0, w: width, h: height }
+    );
+  }
+
+  if (adjustments.highlightStrokes && adjustments.highlightStrokes.length > 0) {
+    const hlRadius = Math.max(8, Math.round(Math.min(width, height) * 0.024));
+    drawTranslucentHighlighter(
+      out,
+      width,
+      height,
+      adjustments.highlightStrokes,
+      hlRadius
+    );
+  }
+
+  if (adjustments.redactionStrokes && adjustments.redactionStrokes.length > 0) {
+    const redRadius = Math.max(7, Math.round(Math.min(width, height) * 0.022));
+    drawNormalizedStrokes(
+      out,
+      width,
+      height,
+      adjustments.redactionStrokes,
+      [0, 0, 0],
+      redRadius,
       { x0: 0, y0: 0, w: width, h: height }
     );
   }
