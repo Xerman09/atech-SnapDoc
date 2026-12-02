@@ -13,6 +13,14 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { StudioShell } from '../components/StudioShell';
 import {
+  composeCollageA4Page,
+  stitchPagesVertically,
+} from '../services/cv/imagePipeline';
+import {
+  exportDocumentAsCsvOffline,
+  exportDocumentAsWordOffline,
+} from '../services/export/convertService';
+import {
   estimateExportSizeKb,
   ExportQualityPreset,
   generateDocumentPdf,
@@ -26,6 +34,7 @@ import {
 } from '../services/export/exportService';
 import { useTheme } from '../theme/ThemeContext';
 import { ScanDocument, ScannedPage } from '../types/scanner';
+import { solveTargetQualityPreset } from '../utils/convertHelpers';
 import { formatRelativeDate } from '../utils/dateFormat';
 import { parsePageRange } from '../utils/pageRange';
 
@@ -61,6 +70,66 @@ export function ExportScreen({ document, pages, onBack }: ExportScreenProps) {
     estKb >= 1024 ? `~${(estKb / 1024).toFixed(1)} MB` : `~${estKb} KB`;
 
   const todayStamp = new Date().toISOString().slice(0, 10);
+
+  const handleLongImageStitch = async () => {
+    if (busy || selectedPages.length === 0) return;
+    setBusy(true);
+    try {
+      const stitched = await stitchPagesVertically(
+        selectedPages.map((p) => p.processedUri)
+      );
+      await shareLocalFile(stitched.uri, 'image/jpeg', `${exportBaseName}_long.jpg`);
+    } catch (err) {
+      Alert.alert(
+        'Long Image Failed',
+        err instanceof Error ? err.message : 'Could not stitch pages.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCollageExport = async (layout: '2up' | '4up') => {
+    if (busy || selectedPages.length === 0) return;
+    setBusy(true);
+    try {
+      const collage = await composeCollageA4Page(
+        selectedPages.map((p) => p.processedUri),
+        layout
+      );
+      await shareLocalFile(
+        collage.uri,
+        'image/jpeg',
+        `${exportBaseName}_${layout}_collage.jpg`
+      );
+    } catch (err) {
+      Alert.alert(
+        'Collage Failed',
+        err instanceof Error ? err.message : 'Could not build A4 collage.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConvertExport = async (format: 'word' | 'csv') => {
+    if (busy || selectedPages.length === 0) return;
+    setBusy(true);
+    try {
+      if (format === 'word') {
+        await exportDocumentAsWordOffline(exportBaseName, selectedPages);
+      } else {
+        await exportDocumentAsCsvOffline(exportBaseName, selectedPages);
+      }
+    } catch (err) {
+      Alert.alert(
+        'Convert Failed',
+        err instanceof Error ? err.message : 'Could not convert document.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleExportPdf = async (destination: 'download' | 'share') => {
     if (busy || pages.length === 0) return;
@@ -552,6 +621,35 @@ export function ExportScreen({ document, pages, onBack }: ExportScreenProps) {
               );
             })}
           </View>
+          <View style={styles.row}>
+            {(
+              [
+                [500, '< 500 KB'],
+                [1024, '< 1 MB'],
+                [2048, '< 2 MB'],
+              ] as [number, string][]
+            ).map(([limitKb, label]) => (
+              <Pressable
+                key={label}
+                onPress={() =>
+                  setQuality(solveTargetQualityPreset(selectedPages.length, limitKb))
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`Auto-compress to stay under ${label}`}
+                style={[
+                  styles.templateChip,
+                  {
+                    borderColor: colors.border,
+                    backgroundColor: colors.surfaceElevated,
+                  },
+                ]}
+              >
+                <Text style={[styles.templateChipText, { color: colors.textSecondary }]}>
+                  Target {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         {busy ? (
@@ -626,8 +724,76 @@ export function ExportScreen({ document, pages, onBack }: ExportScreenProps) {
                 Save All to Device Gallery
               </Text>
             </Pressable>
+            {selectedPages.length >= 2 ? (
+              <View style={styles.row}>
+                <Pressable
+                  onPress={() => void handleLongImageStitch()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Stitch selected pages into one vertical long image"
+                  style={[
+                    styles.chip,
+                    { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: colors.accent }]}>
+                    Long Image Stitch
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() =>
+                    void handleCollageExport(selectedPages.length >= 4 ? '4up' : '2up')
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="Compose pages into an A4 collage sheet"
+                  style={[
+                    styles.chip,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: colors.textPrimary }]}>
+                    {selectedPages.length >= 4 ? '4-Up A4 Collage' : '2-Up A4 Collage'}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         )}
+
+        {!busy && pages.length > 0 ? (
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Offline Convert Suite
+            </Text>
+            <View style={styles.row}>
+              <Pressable
+                onPress={() => void handleConvertExport('word')}
+                accessibilityRole="button"
+                accessibilityLabel="Convert document to offline Word .doc file"
+                style={[
+                  styles.chip,
+                  { borderColor: colors.border, backgroundColor: colors.background },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: colors.textPrimary }]}>
+                  To Word (.doc)
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void handleConvertExport('csv')}
+                accessibilityRole="button"
+                accessibilityLabel="Convert document text to offline Excel CSV spreadsheet"
+                style={[
+                  styles.chip,
+                  { borderColor: colors.border, backgroundColor: colors.background },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: colors.textPrimary }]}>
+                  To Excel (.csv)
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
     </StudioShell>
   );

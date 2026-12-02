@@ -420,3 +420,109 @@ export async function composeIdCardA4Page(
 
   return saveRgbaAsJpeg(canvas, a4W, a4H, 'idcard_a4');
 }
+
+/**
+ * Stitches multiple scanned pages into a single seamless vertical Long Image
+ * (Notebloc-style, ideal for sharing study notes or receipts on Messenger/WhatsApp).
+ */
+export async function stitchPagesVertically(
+  pageUris: string[],
+  targetWidth = 960
+): Promise<{ uri: string; width: number; height: number }> {
+  const limited = pageUris.slice(0, 10);
+  if (limited.length === 0) {
+    throw new Error('No pages to stitch.');
+  }
+
+  const decodedPages = await Promise.all(
+    limited.map((uri) => decodeWorkingImage(uri, targetWidth))
+  );
+
+  const gap = 8;
+  const scaledHeights = decodedPages.map((p) =>
+    Math.max(1, Math.round((p.height / Math.max(1, p.width)) * targetWidth))
+  );
+  const totalHeight =
+    scaledHeights.reduce((sum, h) => sum + h, 0) + gap * Math.max(0, decodedPages.length - 1);
+
+  const canvas = new Uint8Array(targetWidth * totalHeight * 4);
+  canvas.fill(245);
+
+  let offsetY = 0;
+  for (let i = 0; i < decodedPages.length; i++) {
+    const src = decodedPages[i];
+    const dstH = scaledHeights[i];
+    for (let y = 0; y < dstH; y++) {
+      const sy = Math.min(src.height - 1, Math.floor((y / dstH) * src.height));
+      for (let x = 0; x < targetWidth; x++) {
+        const sx = Math.min(src.width - 1, Math.floor((x / targetWidth) * src.width));
+        const sIdx = (sy * src.width + sx) * 4;
+        const dIdx = ((offsetY + y) * targetWidth + x) * 4;
+        canvas[dIdx] = src.data[sIdx];
+        canvas[dIdx + 1] = src.data[sIdx + 1];
+        canvas[dIdx + 2] = src.data[sIdx + 2];
+        canvas[dIdx + 3] = 255;
+      }
+    }
+    offsetY += dstH + gap;
+  }
+
+  return saveRgbaAsJpeg(canvas, targetWidth, totalHeight, 'long_stitch');
+}
+
+/**
+ * Composes 2 or 4 scanned pages onto a single white A4 collage sheet (1240 x 1754 px).
+ */
+export async function composeCollageA4Page(
+  pageUris: string[],
+  layout: '2up' | '4up'
+): Promise<{ uri: string; width: number; height: number }> {
+  const maxSlots = layout === '4up' ? 4 : 2;
+  const limited = pageUris.slice(0, maxSlots);
+  if (limited.length === 0) {
+    throw new Error('No pages to compose.');
+  }
+
+  const a4W = 1240;
+  const a4H = 1754;
+  const canvas = new Uint8Array(a4W * a4H * 4);
+  canvas.fill(255);
+
+  const decodedPages = await Promise.all(
+    limited.map((uri) => decodeWorkingImage(uri, layout === '4up' ? 560 : 900))
+  );
+
+  const cols = layout === '4up' ? 2 : 1;
+  const rows = 2;
+  const pad = 44;
+  const cellW = Math.floor((a4W - pad * (cols + 1)) / cols);
+  const cellH = Math.floor((a4H - pad * (rows + 1)) / rows);
+
+  decodedPages.forEach((src, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const cellX = pad + col * (cellW + pad);
+    const cellY = pad + row * (cellH + pad);
+
+    const scale = Math.min(cellW / src.width, cellH / src.height);
+    const dstW = Math.max(1, Math.round(src.width * scale));
+    const dstH = Math.max(1, Math.round(src.height * scale));
+    const startX = cellX + Math.round((cellW - dstW) / 2);
+    const startY = cellY + Math.round((cellH - dstH) / 2);
+
+    for (let y = 0; y < dstH; y++) {
+      const sy = Math.min(src.height - 1, Math.floor((y / dstH) * src.height));
+      for (let x = 0; x < dstW; x++) {
+        const sx = Math.min(src.width - 1, Math.floor((x / dstW) * src.width));
+        const sIdx = (sy * src.width + sx) * 4;
+        const dIdx = ((startY + y) * a4W + (startX + x)) * 4;
+        canvas[dIdx] = src.data[sIdx];
+        canvas[dIdx + 1] = src.data[sIdx + 1];
+        canvas[dIdx + 2] = src.data[sIdx + 2];
+        canvas[dIdx + 3] = 255;
+      }
+    }
+  });
+
+  return saveRgbaAsJpeg(canvas, a4W, a4H, `collage_${layout}`);
+}

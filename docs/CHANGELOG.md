@@ -3,6 +3,11 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 14 — Long-Image Stitch, A4 Collage, Convert Suite & Target-MB Compression)
+- Added `stitchPagesVertically` (Notebloc-style seamless vertical Long Image) and `composeCollageA4Page` (2-Up / 4-Up A4 collage sheet) in `src/services/cv/imagePipeline.ts`.
+- Added offline Convert Suite (`src/utils/convertHelpers.ts`, `src/services/export/convertService.ts`) for **To Word (`.doc`)**, **To Excel (`.csv`)**, and **Target-Size Compression** (`solveTargetQualityPreset`).
+- Wired Long Image Stitch, A4 Collage, Target Size buttons (`< 500 KB`, `< 1 MB`, `< 2 MB`), and Offline Convert Suite into `src/screens/ExportScreen.tsx`, plus unit tests in `src/__tests__/convertHelpers.test.ts`.
+
 ### Added (Phase 13 — Interactive Annotation Studio & Custom Tiled Watermarks)
 - Added translucent multiply-blend **Highlighter** (`highlightStrokes`) and irreversible opaque-black **Redaction** (`redactionStrokes`) tools in `src/services/filters/scanFilters.ts`, `src/screens/CropAndEnhanceScreen.tsx`, `src/types/scanner.ts`, and `src/services/storage/database.ts`.
 - Upgraded PDF watermarking in `src/services/export/exportService.ts` and `src/screens/ExportScreen.tsx` with custom watermark text input and **Tiled Grid (3×2)** vs **Center Diagonal** layout toggle.
