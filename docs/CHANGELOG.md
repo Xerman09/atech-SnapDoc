@@ -3,6 +3,10 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 9.1 — Branded Bootstrap Loader)
+- Added `src/components/AppLoadingScreen.tsx` with Light/Dark theme support, SnapDoc brand framing, and graceful startup error recovery with a Retry action.
+- Wired `bootstrapError` and `runBootstrap` retry handling into `App.tsx`.
+
 ### Added (Improvement Plan)
 - Created `docs/IMPROVEMENT_PLAN.md` detailing the reverse-engineered CamScanner & Notebloc Scanner phased roadmap (Phases 9–16) built on top of `v1.0.18`.
 

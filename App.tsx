@@ -16,6 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppLoadingScreen } from './src/components/AppLoadingScreen';
 import { BrandHeader } from './src/components/BrandHeader';
 import { StudioShell } from './src/components/StudioShell';
 import { UpdateModal } from './src/components/UpdateModal';
@@ -78,6 +79,7 @@ type ActiveRoute =
 function MainApp() {
   const { colors, resolvedScheme, toggleTheme } = useTheme();
   const [initializing, setInitializing] = useState(true);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [hasConsented, setHasConsented] = useState(false);
   const [appPin, setAppPinState] = useState<string | null>(null);
   const [isUnlocked, setIsUnlocked] = useState(false);
@@ -115,8 +117,10 @@ function MainApp() {
     }
   }, [activeDoc]);
 
-  useEffect(() => {
-    (async () => {
+  const runBootstrap = useCallback(async () => {
+    setInitializing(true);
+    setBootstrapError(null);
+    try {
       const [consented, storedPin, docs] = await Promise.all([
         getStoredConsent(),
         getAppPin(),
@@ -132,8 +136,19 @@ function MainApp() {
       checkForInAppUpdate().then((manifest) => {
         if (manifest) setAvailableUpdate(manifest);
       });
-    })();
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not open your local workspace. Please try again.';
+      setBootstrapError(msg);
+      setInitializing(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void runBootstrap();
+  }, [runBootstrap]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -282,11 +297,15 @@ function MainApp() {
     setRoute('edit');
   };
 
-  if (initializing) {
+  if (initializing || bootstrapError) {
     return (
-      <StudioShell style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.accent} />
-      </StudioShell>
+      <>
+        <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
+        <AppLoadingScreen
+          error={bootstrapError}
+          onRetry={bootstrapError ? () => void runBootstrap() : undefined}
+        />
+      </>
     );
   }
 
