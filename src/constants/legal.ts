@@ -16,7 +16,7 @@ export const BUSINESS_INFO = {
   appName: 'ATECH DocScan',
   developerName: 'ATECH',
   supportEmail: 'support@atechsystem.local',
-  appVersion: '2.0.1',
+  appVersion: '2.0.2',
   releaseDateMs: Date.UTC(2026, 11, 2, 0, 0, 0),
 };
 

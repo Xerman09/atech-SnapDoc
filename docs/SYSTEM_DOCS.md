@@ -51,6 +51,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | Workspace Grid View, Favorites & Trash | Completed | Phase 15 | 2-column thumbnail **Grid / List View** toggle, **Pinned Favorites** (`is_pinned`), **Trash / Recycle Bin** soft-delete with Restore & Empty Trash, and smart folder-based document auto-naming |
 | Privacy Vault & Encrypted Backup | Completed | Phase 16 | Configurable **Auto-Lock Timeout** (`Immediate`, `1m`, `5m`, `Never`) via `AppState` + passphrase-encrypted offline `.snapdoc` backup export & restore (`backupCrypto.ts` / `backupService.ts`) |
 | ATECH DocScan Rebrand & A-Monogram Icon | Completed | `v2.0.1` | Rebranded display name to **DocScan** (`by ATECH` / **ATECH DocScan**) with new royal-cobalt geometric **"A"** scanner icon across all Android/iOS/Web assets while preserving `com.atechsystem.snapdoc` package ID for seamless OTA updates |
+| Startup Crash Fix & Hooks Guard | Completed | `v2.0.2` | Fixed React Rules of Hooks crash (`folderCounts` `useMemo` moved above early returns in `App.tsx`), added root `AppErrorBoundary`, automated `hooksSafety.test.ts` CI guard, and permanent `.agents/rules/crash-prevention.md` + `AGENTS.md` rules |
 
 ---
 

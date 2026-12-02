@@ -17,6 +17,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppErrorBoundary } from './src/components/AppErrorBoundary';
 import { AppLoadingScreen } from './src/components/AppLoadingScreen';
 import { BottomNavBar, BottomTabId } from './src/components/BottomNavBar';
 import { BrandHeader } from './src/components/BrandHeader';
@@ -296,6 +297,21 @@ function MainApp() {
       return b.updatedAt - a.updatedAt;
     });
   }, [documents, searchQuery, selectedFolder, sortOrder, ocrMatchedDocIds]);
+
+  const folderCounts = useMemo(() => {
+    const counts: Record<DocumentFolder, number> = {
+      General: 0,
+      Receipts: 0,
+      IDs: 0,
+      Work: 0,
+      School: 0,
+    };
+    for (const d of documents) {
+      const f = (d.folder ?? 'General') as DocumentFolder;
+      counts[f] = (counts[f] ?? 0) + 1;
+    }
+    return counts;
+  }, [documents]);
 
   const openLegal = (docId: LegalDocId, returnTo: 'onboarding' | 'settings') => {
     setActiveLegalDoc(docId);
@@ -724,21 +740,6 @@ function MainApp() {
     setSelectedDocIds([]);
     setRoute(tab);
   };
-
-  const folderCounts = useMemo(() => {
-    const counts: Record<DocumentFolder, number> = {
-      General: 0,
-      Receipts: 0,
-      IDs: 0,
-      Work: 0,
-      School: 0,
-    };
-    for (const d of documents) {
-      const f = (d.folder ?? 'General') as DocumentFolder;
-      counts[f] = (counts[f] ?? 0) + 1;
-    }
-    return counts;
-  }, [documents]);
 
   return (
     <StudioShell>
@@ -1783,11 +1784,13 @@ function MainApp() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <MainApp />
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <MainApp />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }
 

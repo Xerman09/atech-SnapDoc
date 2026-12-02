@@ -2,6 +2,14 @@
 
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
+## [2.0.2] — Dec 2, 2026
+### Fixed (Critical Launch Crash in v2.0.0 / v2.0.1)
+- **Root Cause:** `folderCounts = useMemo(...)` in `App.tsx` was placed after conditional early `return` statements (`if (initializing || bootstrapError) return ...`), causing React 19 to throw `Rendered more hooks than during the previous render` immediately after startup bootstrap finished.
+- Moved `folderCounts` `useMemo` above all conditional early returns in `App.tsx` so hook execution order is strictly identical on every render.
+- Added root `src/components/AppErrorBoundary.tsx` wrapping `App.tsx` to catch unexpected render errors with a recoverable **Reload App** UI instead of crashing to the OS home screen.
+- Added automated static guard test `src/__tests__/hooksSafety.test.ts` (runs in `npm test` and GitHub Actions CI) to block any future hook-after-early-return regression.
+- Documented permanent crash-prevention rules in `.agents/rules/crash-prevention.md` and `AGENTS.md`, and bumped version to `2.0.2` (`android.versionCode: 21`).
+
 ## [2.0.1] — Dec 2, 2026
 ### Rebrand — ATECH DocScan & New "A" Monogram Icon
 - Generated and replaced all app icons (`assets/icon.png`, `android-icon-foreground.png`, `android-icon-background.png`, `android-icon-monochrome.png`, `splash-icon.png`, `favicon.png`) with the new **ATECH DocScan** royal-cobalt geometric **"A"** document-scanner icon.

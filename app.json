@@ -2,7 +2,7 @@
   "expo": {
     "name": "DocScan",
     "slug": "scanner_app",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.atechsystem.snapdoc",
-      "versionCode": 20,
+      "versionCode": 21,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
