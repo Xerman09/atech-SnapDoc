@@ -44,13 +44,18 @@ import {
   deleteDocument,
   deletePage,
   duplicatePage,
+  emptyTrash,
   listDocuments,
   listPagesByDocument,
+  listTrashDocuments,
   mergeDocuments,
   movePageOrder,
   renameDocument,
+  restoreDocument,
   reversePageOrder,
   searchDocumentIdsByOcrText,
+  softDeleteDocument,
+  togglePinDocument,
   updateDocumentFolder,
   updatePage,
   updatePageOcrText,
@@ -71,6 +76,7 @@ import {
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { DocumentFolder, ScanDocument, ScannedPage } from './src/types/scanner';
 import { formatRelativeDate, formatShortDate } from './src/utils/dateFormat';
+import { formatSmartDocumentName } from './src/utils/fileValidation';
 import { createSampleDocumentDataUri } from './src/utils/sampleDocument';
 
 type ActiveRoute =
@@ -99,6 +105,9 @@ function MainApp() {
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocId>('privacy');
 
   const [documents, setDocuments] = useState<ScanDocument[]>([]);
+  const [trashDocuments, setTrashDocuments] = useState<ScanDocument[]>([]);
+  const [showTrash, setShowTrash] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [ocrMatchedDocIds, setOcrMatchedDocIds] = useState<Set<string>>(new Set());
   const [textPageContext, setTextPageContext] = useState<{
@@ -119,8 +128,12 @@ function MainApp() {
   const [availableUpdate, setAvailableUpdate] = useState<UpdateManifest | null>(null);
 
   const refreshDocuments = useCallback(async () => {
-    const docs = await listDocuments();
+    const [docs, trashed] = await Promise.all([
+      listDocuments(),
+      listTrashDocuments(),
+    ]);
     setDocuments(docs);
+    setTrashDocuments(trashed);
     if (activeDoc) {
       const updated = docs.find((d) => d.id === activeDoc.id) ?? null;
       setActiveDoc(updated);
@@ -137,12 +150,14 @@ function MainApp() {
     setInitializing(true);
     setBootstrapError(null);
     try {
-      const [consented, storedPin, docs] = await Promise.all([
+      const [consented, storedPin, docs, trashed] = await Promise.all([
         getStoredConsent(),
         getAppPin(),
         listDocuments(),
+        listTrashDocuments(),
       ]);
       setDocuments(docs);
+      setTrashDocuments(trashed);
       setHasConsented(consented);
       setAppPinState(storedPin);
       setIsUnlocked(!storedPin);
@@ -243,6 +258,8 @@ function MainApp() {
       return folderOk && queryOk;
     });
     return [...filtered].sort((a, b) => {
+      const pinDiff = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
+      if (pinDiff !== 0) return pinDiff;
       if (sortOrder === 'oldest') return a.updatedAt - b.updatedAt;
       if (sortOrder === 'az') return a.title.localeCompare(b.title);
       if (sortOrder === 'pages') return b.pageCount - a.pageCount;
@@ -268,7 +285,12 @@ function MainApp() {
 
     let targetDoc = activeDoc;
     if (!targetDoc) {
-      targetDoc = await createDocument(`Scan ${formatShortDate(Date.now())}`);
+      const defaultFolder: DocumentFolder =
+        selectedFolder === 'All' ? 'General' : selectedFolder;
+      targetDoc = await createDocument(
+        formatSmartDocumentName(defaultFolder, formatShortDate(Date.now())),
+        defaultFolder
+      );
       setActiveDoc(targetDoc);
     }
 
@@ -1160,38 +1182,94 @@ function MainApp() {
             {/* Documents Section Header */}
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-                {activeTab === 'files' ? 'ALL DOCUMENTS' : 'RECENT DOCUMENTS'}
+                {showTrash
+                  ? 'TRASH / RECYCLE BIN'
+                  : activeTab === 'files'
+                    ? 'ALL DOCUMENTS'
+                    : 'RECENT DOCUMENTS'}
               </Text>
           <View style={styles.sectionHeaderRight}>
-            <Pressable
-              onPress={() =>
-                setSortOrder((prev) =>
-                  prev === 'newest'
-                    ? 'oldest'
-                    : prev === 'oldest'
-                      ? 'az'
-                      : prev === 'az'
-                        ? 'pages'
-                        : 'newest'
-                )
-              }
-              accessibilityRole="button"
-              accessibilityLabel="Cycle document sort order"
-              style={[
-                styles.selectToggleBtn,
-                { borderColor: colors.border, backgroundColor: colors.surface },
-              ]}
-            >
-              <Text style={[styles.selectToggleText, { color: colors.textSecondary }]}>
-                {sortOrder === 'newest'
-                  ? 'Newest'
-                  : sortOrder === 'oldest'
-                    ? 'Oldest'
-                    : sortOrder === 'az'
-                      ? 'A–Z'
-                      : 'Pages'}
-              </Text>
-            </Pressable>
+            {showTrash && trashDocuments.length > 0 ? (
+              <Pressable
+                onPress={() => {
+                  Alert.alert(
+                    'Empty Trash?',
+                    `Permanently delete ${trashDocuments.length} document(s)? This cannot be undone.`,
+                    [
+                      { text: 'Cancel', style: 'cancel' },
+                      {
+                        text: 'Empty Trash',
+                        style: 'destructive',
+                        onPress: async () => {
+                          await emptyTrash();
+                          await refreshDocuments();
+                        },
+                      },
+                    ]
+                  );
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Permanently empty trash"
+                style={[
+                  styles.selectToggleBtn,
+                  { borderColor: colors.danger, backgroundColor: colors.surface },
+                ]}
+              >
+                <Text style={[styles.selectToggleText, { color: colors.danger }]}>
+                  Empty
+                </Text>
+              </Pressable>
+            ) : null}
+            {!showTrash ? (
+              <>
+                <Pressable
+                  onPress={() =>
+                    setViewMode((prev) => (prev === 'list' ? 'grid' : 'list'))
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`Switch to ${viewMode === 'list' ? 'grid' : 'list'} view`}
+                  style={[
+                    styles.selectToggleBtn,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
+                >
+                  <Ionicons
+                    name={viewMode === 'list' ? 'grid-outline' : 'list-outline'}
+                    size={13}
+                    color={colors.textSecondary}
+                  />
+                </Pressable>
+                <Pressable
+                  onPress={() =>
+                    setSortOrder((prev) =>
+                      prev === 'newest'
+                        ? 'oldest'
+                        : prev === 'oldest'
+                          ? 'az'
+                          : prev === 'az'
+                            ? 'pages'
+                            : 'newest'
+                    )
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="Cycle document sort order"
+                  style={[
+                    styles.selectToggleBtn,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
+                >
+                  <Text style={[styles.selectToggleText, { color: colors.textSecondary }]}>
+                    {sortOrder === 'newest'
+                      ? 'Newest'
+                      : sortOrder === 'oldest'
+                        ? 'Oldest'
+                        : sortOrder === 'az'
+                          ? 'A–Z'
+                          : 'Pages'}
+                  </Text>
+                </Pressable>
+              </>
+            ) : null}
             {documents.length >= 2 || selectMode ? (
               <Pressable
                 onPress={() => {
@@ -1232,11 +1310,14 @@ function MainApp() {
           contentContainerStyle={styles.folderFilterRow}
         >
           {(['All', 'General', 'Receipts', 'IDs', 'Work', 'School'] as const).map((folder) => {
-            const active = selectedFolder === folder;
+            const active = !showTrash && selectedFolder === folder;
             return (
               <Pressable
                 key={folder}
-                onPress={() => setSelectedFolder(folder)}
+                onPress={() => {
+                  setShowTrash(false);
+                  setSelectedFolder(folder);
+                }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={`Filter documents by ${folder}`}
@@ -1259,11 +1340,40 @@ function MainApp() {
               </Pressable>
             );
           })}
+          <Pressable
+            onPress={() => {
+              setSelectMode(false);
+              setSelectedDocIds([]);
+              setShowTrash((prev) => !prev);
+            }}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: showTrash }}
+            accessibilityLabel={`Open Trash recycle bin, ${trashDocuments.length} items`}
+            style={[
+              styles.folderFilterChip,
+              {
+                borderColor: showTrash ? colors.danger : colors.border,
+                backgroundColor: showTrash ? colors.accentSoft : colors.surface,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.folderFilterText,
+                { color: showTrash ? colors.danger : colors.textSecondary },
+              ]}
+            >
+              Trash{trashDocuments.length > 0 ? ` (${trashDocuments.length})` : ''}
+            </Text>
+          </Pressable>
         </ScrollView>
 
         <FlatList
-          data={filteredDocuments}
+          key={`${showTrash ? 'trash' : viewMode}`}
+          data={showTrash ? trashDocuments : filteredDocuments}
           keyExtractor={(item) => item.id}
+          numColumns={!showTrash && viewMode === 'grid' ? 2 : 1}
+          columnWrapperStyle={!showTrash && viewMode === 'grid' ? styles.gridRow : undefined}
           scrollEnabled={false}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
@@ -1309,6 +1419,121 @@ function MainApp() {
           renderItem={({ item }) => {
             const formattedDate = formatRelativeDate(item.updatedAt);
             const isSelected = selectedDocIds.includes(item.id);
+            if (showTrash) {
+              return (
+                <View
+                  style={[
+                    styles.pageCard,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <View style={styles.pageMeta}>
+                    <Text style={[styles.pageTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text style={[styles.pageSubtitle, { color: colors.textMuted }]}>
+                      {item.pageCount} {item.pageCount === 1 ? 'pg' : 'pgs'} • Deleted{' '}
+                      {formatRelativeDate(item.deletedAt ?? item.updatedAt)}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={async () => {
+                      await restoreDocument(item.id);
+                      await refreshDocuments();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Restore ${item.title} from trash`}
+                    style={[styles.selectToggleBtn, { borderColor: colors.accent, backgroundColor: colors.accentSoft }]}
+                  >
+                    <Text style={[styles.selectToggleText, { color: colors.accent }]}>
+                      Restore
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={async () => {
+                      await deleteDocument(item.id);
+                      await refreshDocuments();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Permanently delete ${item.title}`}
+                    style={[styles.quickExportBtn, { backgroundColor: colors.surfaceElevated }]}
+                  >
+                    <Ionicons name="trash-outline" size={15} color={colors.danger} />
+                  </Pressable>
+                </View>
+              );
+            }
+            if (viewMode === 'grid') {
+              return (
+                <Pressable
+                  onPress={() => {
+                    if (selectMode) {
+                      setSelectedDocIds((prev) =>
+                        prev.includes(item.id)
+                          ? prev.filter((id) => id !== item.id)
+                          : [...prev, item.id]
+                      );
+                      return;
+                    }
+                    openDocument(item, 'document');
+                  }}
+                  onLongPress={() => {
+                    if (selectMode) return;
+                    Alert.alert(item.title, 'Choose a quick action', [
+                      { text: 'Open', onPress: () => openDocument(item, 'document') },
+                      {
+                        text: item.isPinned ? 'Unpin Favorite' : 'Pin to Top',
+                        onPress: async () => {
+                          await togglePinDocument(item.id, !item.isPinned);
+                          await refreshDocuments();
+                        },
+                      },
+                      { text: 'Export PDF / Image', onPress: () => openDocument(item, 'export') },
+                      {
+                        text: 'Move to Trash',
+                        style: 'destructive',
+                        onPress: async () => {
+                          await softDeleteDocument(item.id);
+                          await refreshDocuments();
+                        },
+                      },
+                      { text: 'Cancel', style: 'cancel' },
+                    ]);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open document ${item.title}, ${item.pageCount} pages`}
+                  style={[
+                    styles.gridCard,
+                    {
+                      backgroundColor: isSelected ? colors.accentSoft : colors.surface,
+                      borderColor: isSelected ? colors.accent : colors.border,
+                    },
+                  ]}
+                >
+                  {item.coverUri ? (
+                    <Image source={{ uri: item.coverUri }} style={styles.gridThumb} />
+                  ) : (
+                    <View
+                      style={[
+                        styles.gridThumbPlaceholder,
+                        { backgroundColor: colors.surfaceElevated },
+                      ]}
+                    >
+                      <Ionicons name="document-text-outline" size={26} color={colors.textMuted} />
+                    </View>
+                  )}
+                  <View style={styles.gridMeta}>
+                    <Text style={[styles.gridTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {item.isPinned ? '★ ' : ''}
+                      {item.title}
+                    </Text>
+                    <Text style={[styles.pageSubtitle, { color: colors.textMuted }]} numberOfLines={1}>
+                      {item.pageCount} {item.pageCount === 1 ? 'pg' : 'pgs'} • {formattedDate}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            }
             return (
               <Pressable
                 onPress={() => {
@@ -1326,12 +1551,19 @@ function MainApp() {
                   if (selectMode) return;
                   Alert.alert(item.title, 'Choose a quick action', [
                     { text: 'Open', onPress: () => openDocument(item, 'document') },
+                    {
+                      text: item.isPinned ? 'Unpin Favorite' : 'Pin to Top',
+                      onPress: async () => {
+                        await togglePinDocument(item.id, !item.isPinned);
+                        await refreshDocuments();
+                      },
+                    },
                     { text: 'Export PDF / Image', onPress: () => openDocument(item, 'export') },
                     {
-                      text: 'Delete',
+                      text: 'Move to Trash',
                       style: 'destructive',
                       onPress: async () => {
-                        await deleteDocument(item.id);
+                        await softDeleteDocument(item.id);
                         await refreshDocuments();
                       },
                     },
@@ -1374,6 +1606,7 @@ function MainApp() {
                 )}
                 <View style={styles.pageMeta}>
                   <Text style={[styles.pageTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {item.isPinned ? '★ ' : ''}
                     {item.title}
                   </Text>
                   <View style={styles.pageSubRow}>
@@ -1891,5 +2124,34 @@ const styles = StyleSheet.create({
   folderSummaryCount: {
     fontSize: 11.5,
     fontWeight: '600',
+  },
+  gridRow: {
+    gap: 10,
+  },
+  gridCard: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginBottom: 10,
+  },
+  gridThumb: {
+    width: '100%',
+    height: 136,
+    backgroundColor: '#E5E7EB',
+  },
+  gridThumbPlaceholder: {
+    width: '100%',
+    height: 136,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridMeta: {
+    padding: 10,
+    gap: 3,
+  },
+  gridTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
   },
 });

@@ -29,9 +29,47 @@ function writeJson<T>(key: string, value: T): void {
 }
 
 export function webListDocuments(): ScanDocument[] {
-  return readJson<ScanDocument[]>(WEB_DOCS_KEY, []).sort(
-    (a, b) => b.updatedAt - a.updatedAt
+  return readJson<ScanDocument[]>(WEB_DOCS_KEY, [])
+    .filter((d) => !d.deletedAt)
+    .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) || b.updatedAt - a.updatedAt);
+}
+
+export function webListTrashDocuments(): ScanDocument[] {
+  return readJson<ScanDocument[]>(WEB_DOCS_KEY, [])
+    .filter((d) => Boolean(d.deletedAt))
+    .sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
+}
+
+export function webTogglePinDocument(documentId: string, isPinned: boolean): void {
+  const docs = readJson<ScanDocument[]>(WEB_DOCS_KEY, []).map((d) =>
+    d.id === documentId ? { ...d, isPinned, updatedAt: Date.now() } : d
   );
+  writeJson(WEB_DOCS_KEY, docs);
+}
+
+export function webSoftDeleteDocument(documentId: string): void {
+  const docs = readJson<ScanDocument[]>(WEB_DOCS_KEY, []).map((d) =>
+    d.id === documentId ? { ...d, deletedAt: Date.now(), isPinned: false } : d
+  );
+  writeJson(WEB_DOCS_KEY, docs);
+}
+
+export function webRestoreDocument(documentId: string): void {
+  const docs = readJson<ScanDocument[]>(WEB_DOCS_KEY, []).map((d) =>
+    d.id === documentId ? { ...d, deletedAt: null, updatedAt: Date.now() } : d
+  );
+  writeJson(WEB_DOCS_KEY, docs);
+}
+
+export function webEmptyTrash(): void {
+  const allDocs = readJson<ScanDocument[]>(WEB_DOCS_KEY, []);
+  const trashedIds = new Set(allDocs.filter((d) => Boolean(d.deletedAt)).map((d) => d.id));
+  const keptDocs = allDocs.filter((d) => !d.deletedAt);
+  const keptPages = readJson<ScannedPage[]>(WEB_PAGES_KEY, []).filter(
+    (p) => !trashedIds.has(p.documentId)
+  );
+  writeJson(WEB_DOCS_KEY, keptDocs);
+  writeJson(WEB_PAGES_KEY, keptPages);
 }
 
 export function webCreateDocument(doc: ScanDocument): ScanDocument {

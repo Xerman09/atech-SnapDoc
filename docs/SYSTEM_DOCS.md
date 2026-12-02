@@ -48,6 +48,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | Offline Text Index & Searchable PDFs | Completed | Phase 12 | `ocr_text` SQLite column, `ExtractTextScreen` (`.txt` export & copy/share), invisible searchable PDF text layer in `pdf-lib`, and full-text library search |
 | Annotation Studio & Custom Watermarks | Completed | Phase 13 | Translucent **Highlighter** & irreversible **Blackout Redaction** brush tools in `CropAndEnhanceScreen`, plus custom text & 3×2 **Tiled Watermarks** in PDF export |
 | Stitch, Collage, Target-MB & Convert Suite | Completed | Phase 14 | **Long-Image Vertical Stitch**, **2-Up / 4-Up A4 Collage**, **Target-Size Compression** (`< 500 KB / 1 MB / 2 MB`), and offline **To Word (`.doc`)** & **To Excel (`.csv`)** export |
+| Workspace Grid View, Favorites & Trash | Completed | Phase 15 | 2-column thumbnail **Grid / List View** toggle, **Pinned Favorites** (`is_pinned`), **Trash / Recycle Bin** soft-delete with Restore & Empty Trash, and smart folder-based document auto-naming |
 
 ---
 

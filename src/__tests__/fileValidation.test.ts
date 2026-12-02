@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatSmartDocumentName,
   MAX_IMAGE_FILE_BYTES,
   sanitizeFilename,
   validateImportedImage,
@@ -56,5 +57,10 @@ describe('fileValidation security utilities', () => {
     expect(cleaned).not.toContain('/');
     expect(cleaned).not.toContain('\\');
     expect(cleaned).toBe('passwd_bad_name.pdf');
+  });
+
+  it('builds clean Notebloc-style smart document names from folder and date', () => {
+    expect(formatSmartDocumentName('Receipts', 'Dec 2, 2026')).toBe('Receipts - Dec 2, 2026');
+    expect(formatSmartDocumentName('General', 'Dec 2, 2026')).toBe('Scan - Dec 2, 2026');
   });
 });

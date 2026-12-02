@@ -93,3 +93,14 @@ export function validateImportedImage(
 
   return { ok: true, extension: normalizedExt };
 }
+
+/**
+ * Generates a clean Notebloc-style smart document title (e.g. "Receipts - Dec 2, 2026").
+ */
+export function formatSmartDocumentName(
+  folder: string,
+  shortDateLabel: string
+): string {
+  const prefix = folder && folder !== 'All' && folder !== 'General' ? folder : 'Scan';
+  return `${prefix} - ${shortDateLabel}`.slice(0, 80);
+}

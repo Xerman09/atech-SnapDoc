@@ -62,6 +62,8 @@ export interface ScanDocument {
   id: string;
   title: string;
   folder?: DocumentFolder;
+  isPinned?: boolean;
+  deletedAt?: number | null;
   pageCount: number;
   coverUri?: string;
   createdAt: number; // Unix ms stored internally only; display via dateFormat.ts

@@ -19,12 +19,17 @@ import {
   webDeleteBarcodeHistory,
   webDeleteDocument,
   webDeletePage,
+  webEmptyTrash,
   webListBarcodeHistory,
   webListDocuments,
   webListPages,
+  webListTrashDocuments,
   webMovePage,
   webRenameDocument,
+  webRestoreDocument,
   webSearchDocumentIdsByOcrText,
+  webSoftDeleteDocument,
+  webTogglePinDocument,
   webUpdateDocumentFolder,
   webUpdatePage,
   webWipeAll,
@@ -125,6 +130,18 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
       } catch {
         // Column already exists on upgraded databases
       }
+      try {
+        await db.execAsync(
+          'ALTER TABLE documents ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0;'
+        );
+      } catch {
+        // Column already exists
+      }
+      try {
+        await db.execAsync('ALTER TABLE documents ADD COLUMN deleted_at INTEGER;');
+      } catch {
+        // Column already exists
+      }
       return db;
     })();
   }
@@ -141,6 +158,8 @@ interface DocumentRow {
   id: string;
   title: string;
   folder?: string;
+  is_pinned?: number;
+  deleted_at?: number | null;
   page_count: number;
   cover_uri: string | null;
   created_at: number;
@@ -167,6 +186,8 @@ function mapDocumentRow(row: DocumentRow): ScanDocument {
     id: row.id,
     title: row.title,
     folder: parsedFolder.success ? parsedFolder.data : 'General',
+    isPinned: Boolean(row.is_pinned),
+    deletedAt: row.deleted_at ?? null,
     pageCount: row.page_count,
     coverUri: row.cover_uri ?? undefined,
     createdAt: row.created_at,
@@ -216,9 +237,68 @@ export async function listDocuments(): Promise<ScanDocument[]> {
   if (Platform.OS === 'web') return webListDocuments();
   const db = await getDb();
   const rows = await db.getAllAsync<DocumentRow>(
-    'SELECT id, title, folder, page_count, cover_uri, created_at, updated_at FROM documents ORDER BY updated_at DESC'
+    'SELECT id, title, folder, is_pinned, deleted_at, page_count, cover_uri, created_at, updated_at FROM documents WHERE deleted_at IS NULL ORDER BY is_pinned DESC, updated_at DESC'
   );
   return rows.map(mapDocumentRow);
+}
+
+export async function listTrashDocuments(): Promise<ScanDocument[]> {
+  if (Platform.OS === 'web') return webListTrashDocuments();
+  const db = await getDb();
+  const rows = await db.getAllAsync<DocumentRow>(
+    'SELECT id, title, folder, is_pinned, deleted_at, page_count, cover_uri, created_at, updated_at FROM documents WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+  );
+  return rows.map(mapDocumentRow);
+}
+
+export async function togglePinDocument(
+  documentId: string,
+  isPinned: boolean
+): Promise<void> {
+  if (Platform.OS === 'web') {
+    webTogglePinDocument(documentId, isPinned);
+    return;
+  }
+  const db = await getDb();
+  await db.runAsync(
+    'UPDATE documents SET is_pinned = ?, updated_at = ? WHERE id = ?',
+    [isPinned ? 1 : 0, Date.now(), documentId]
+  );
+}
+
+export async function softDeleteDocument(documentId: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    webSoftDeleteDocument(documentId);
+    return;
+  }
+  const db = await getDb();
+  await db.runAsync(
+    'UPDATE documents SET deleted_at = ?, is_pinned = 0 WHERE id = ?',
+    [Date.now(), documentId]
+  );
+}
+
+export async function restoreDocument(documentId: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    webRestoreDocument(documentId);
+    return;
+  }
+  const db = await getDb();
+  await db.runAsync(
+    'UPDATE documents SET deleted_at = NULL, updated_at = ? WHERE id = ?',
+    [Date.now(), documentId]
+  );
+}
+
+export async function emptyTrash(): Promise<void> {
+  if (Platform.OS === 'web') {
+    webEmptyTrash();
+    return;
+  }
+  const trashed = await listTrashDocuments();
+  for (const doc of trashed) {
+    await deleteDocument(doc.id);
+  }
 }
 
 export async function createDocument(

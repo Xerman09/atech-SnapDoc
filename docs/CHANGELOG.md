@@ -3,6 +3,11 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 15 — Workspace Grid View, Pinned Favorites, Trash Recycle Bin & Smart Naming)
+- Added `is_pinned` and `deleted_at` SQLite migrations + `togglePinDocument`, `softDeleteDocument`, `listTrashDocuments`, `restoreDocument`, and `emptyTrash` in `src/services/storage/database.ts` (with Web fallback).
+- Added 2-column **Grid / List View** toggle, **Pin / Unpin** quick actions & star badges, and **Trash / Recycle Bin** (Restore & Empty Trash) in `App.tsx`.
+- Added `formatSmartDocumentName` in `src/utils/fileValidation.ts` + unit test in `src/__tests__/fileValidation.test.ts`.
+
 ### Added (Phase 14 — Long-Image Stitch, A4 Collage, Convert Suite & Target-MB Compression)
 - Added `stitchPagesVertically` (Notebloc-style seamless vertical Long Image) and `composeCollageA4Page` (2-Up / 4-Up A4 collage sheet) in `src/services/cv/imagePipeline.ts`.
 - Added offline Convert Suite (`src/utils/convertHelpers.ts`, `src/services/export/convertService.ts`) for **To Word (`.doc`)**, **To Excel (`.csv`)**, and **Target-Size Compression** (`solveTargetQualityPreset`).
