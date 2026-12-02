@@ -37,6 +37,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | Security Audit, Unit Tests & Verification | Completed | Phase 8 | `vitest` (18/18 tests passing), `tsc --noEmit` passing, `npm audit --audit-level=high` (0 high/critical) |
 | CamScanner Precision & Offline Enhancements | Completed | `v1.0.4–v1.0.18` | 4-side Hough auto-crop, 2.4× Corner Loupe, Batch & ID Card A4 modes, Spread Split, `Receipt`/`Whiteboard`/`Eco Print` presets, `Whiten`, `Clean Bleed`, `Clean Edges`, `Decurl`, `Stamp`, Freehand Signature Pad, Paper Eraser Brush, SQLite Folders, SAF local PDF download, 4-Digit PIN Lock, Flatbed Magic Color |
 | Branded Bootstrap Loading Screen | Completed | Phase 9.1 | Accessible `AppLoadingScreen` with Light/Dark theming and startup error retry recovery |
+| 5-Item Bottom Navigation Shell | Completed | Phase 9.2 | `BottomNavBar` (`Home`, `Files`, raised center `Scan`, `Tools`, `Settings`) + dedicated Files & Tools Hub views |
 
 ---
 

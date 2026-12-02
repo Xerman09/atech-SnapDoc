@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppLoadingScreen } from './src/components/AppLoadingScreen';
+import { BottomNavBar, BottomTabId } from './src/components/BottomNavBar';
 import { BrandHeader } from './src/components/BrandHeader';
 import { StudioShell } from './src/components/StudioShell';
 import { UpdateModal } from './src/components/UpdateModal';
@@ -69,6 +70,8 @@ import { createSampleDocumentDataUri } from './src/utils/sampleDocument';
 type ActiveRoute =
   | 'onboarding'
   | 'home'
+  | 'files'
+  | 'tools'
   | 'capture'
   | 'edit'
   | 'document'
@@ -178,7 +181,7 @@ function MainApp() {
         setRoute('home');
         return true;
       }
-      if (route === 'settings') {
+      if (route === 'settings' || route === 'files' || route === 'tools') {
         setRoute('home');
         return true;
       }
@@ -548,6 +551,30 @@ function MainApp() {
     );
   }
 
+  const activeTab: BottomTabId =
+    route === 'files' ? 'files' : route === 'tools' ? 'tools' : 'home';
+
+  const handleSelectBottomTab = (tab: BottomTabId) => {
+    setSelectMode(false);
+    setSelectedDocIds([]);
+    setRoute(tab);
+  };
+
+  const folderCounts = useMemo(() => {
+    const counts: Record<DocumentFolder, number> = {
+      General: 0,
+      Receipts: 0,
+      IDs: 0,
+      Work: 0,
+      School: 0,
+    };
+    for (const d of documents) {
+      const f = (d.folder ?? 'General') as DocumentFolder;
+      counts[f] = (counts[f] ?? 0) + 1;
+    }
+    return counts;
+  }, [documents]);
+
   return (
     <StudioShell>
       <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
@@ -572,7 +599,15 @@ function MainApp() {
         {/* Top Bar */}
         <View style={styles.topBar}>
           <View style={styles.brandWrap}>
-            <BrandHeader />
+            <BrandHeader
+              subtitle={
+                activeTab === 'files'
+                  ? 'All Files & Folders'
+                  : activeTab === 'tools'
+                    ? 'Offline Tools Hub'
+                    : 'Document Scanner'
+              }
+            />
           </View>
           <View style={styles.topActions}>
             <Pressable
@@ -590,167 +625,374 @@ function MainApp() {
                 color={colors.textPrimary}
               />
             </Pressable>
-            <Pressable
-              onPress={() => setRoute('settings')}
-              accessibilityRole="button"
-              accessibilityLabel="Open Settings and Privacy"
+          </View>
+        </View>
+
+        {activeTab === 'tools' ? (
+          <View style={styles.toolsSection}>
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+              CAPTURE & SCAN
+            </Text>
+            <View style={styles.toolsGrid}>
+              <Pressable
+                onPress={() => {
+                  setActiveDoc(null);
+                  setRoute('capture');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Smart Camera Scan"
+                style={({ pressed }) => [
+                  styles.toolCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name="scan-outline" size={20} color={colors.accent} />
+                </View>
+                <Text style={[styles.toolCardTitle, { color: colors.textPrimary }]}>
+                  Smart Scan
+                </Text>
+                <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
+                  Single, Batch & ID Card A4
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setActiveDoc(null);
+                  handleQuickImport();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Import Photos from Gallery"
+                style={({ pressed }) => [
+                  styles.toolCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name="images-outline" size={20} color={colors.accent} />
+                </View>
+                <Text style={[styles.toolCardTitle, { color: colors.textPrimary }]}>
+                  Import Photos
+                </Text>
+                <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
+                  Multi-image batch crop
+                </Text>
+              </Pressable>
+            </View>
+
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+              ENHANCE, EDIT & EXPORT
+            </Text>
+            <View style={styles.toolsGrid}>
+              <Pressable
+                onPress={handleOpenLatestEnhance}
+                accessibilityRole="button"
+                accessibilityLabel="Crop, Filters, Sign and Stamp"
+                style={({ pressed }) => [
+                  styles.toolCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name="color-wand-outline" size={20} color={colors.accent} />
+                </View>
+                <Text style={[styles.toolCardTitle, { color: colors.textPrimary }]}>
+                  Crop & Filters
+                </Text>
+                <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
+                  Magic Color, Decurl, Sign
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleOpenLatestExport}
+                accessibilityRole="button"
+                accessibilityLabel="Export PDF or Image"
+                style={({ pressed }) => [
+                  styles.toolCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name="document-text-outline" size={20} color={colors.accent} />
+                </View>
+                <Text style={[styles.toolCardTitle, { color: colors.textPrimary }]}>
+                  PDF & Image
+                </Text>
+                <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
+                  A4/Letter, Ranges, Watermark
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setRoute('files');
+                  setSelectMode(true);
+                  setSelectedDocIds([]);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Merge multiple documents"
+                style={({ pressed }) => [
+                  styles.toolCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name="git-merge-outline" size={20} color={colors.accent} />
+                </View>
+                <Text style={[styles.toolCardTitle, { color: colors.textPrimary }]}>
+                  Merge Docs
+                </Text>
+                <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
+                  Combine scans into one PDF
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleTrySampleScan}
+                accessibilityRole="button"
+                accessibilityLabel="Try a sample document scan"
+                style={({ pressed }) => [
+                  styles.toolCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name="sparkles-outline" size={20} color={colors.accent} />
+                </View>
+                <Text style={[styles.toolCardTitle, { color: colors.textPrimary }]}>
+                  Sample Scan
+                </Text>
+                <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
+                  Test auto-crop & filters
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <>
+            {/* Search Bar */}
+            <View
               style={[
-                styles.iconCircle,
-                { borderColor: colors.border, backgroundColor: colors.surface },
+                styles.searchBar,
+                { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <Ionicons name="settings-outline" size={18} color={colors.textPrimary} />
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Search Bar */}
-        <View
-          style={[
-            styles.searchBar,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Ionicons name="search-outline" size={17} color={colors.textMuted} />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search documents..."
-            placeholderTextColor={colors.textMuted}
-            accessibilityLabel="Search scanned documents"
-            style={[styles.searchInput, { color: colors.textPrimary }]}
-          />
-          {searchQuery.length > 0 ? (
-            <Pressable
-              onPress={() => setSearchQuery('')}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-            >
-              <Ionicons name="close-circle" size={17} color={colors.textMuted} />
-            </Pressable>
-          ) : null}
-        </View>
-
-        {/* Hero Smart Scan Card */}
-        <Pressable
-          onPress={() => {
-            setActiveDoc(null);
-            setRoute('capture');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Smart Camera Scan"
-          style={({ pressed }) => [
-            styles.heroCard,
-            {
-              backgroundColor: colors.heroBg,
-              borderColor: colors.heroBorder,
-              opacity: pressed ? 0.94 : 1,
-              transform: [{ scale: pressed ? 0.99 : 1 }],
-            },
-          ]}
-        >
-          <View style={styles.heroIconBadge}>
-            <Ionicons name="scan-outline" size={24} color={colors.heroText} />
-          </View>
-          <View style={styles.heroTextGroup}>
-            <Text style={[styles.heroTitle, { color: colors.heroText }]}>
-              Scan Document
-            </Text>
-            <Text style={[styles.heroSubtitle, { color: colors.heroSubtext }]}>
-              Auto-crop edges, flatten shadows & save PDF
-            </Text>
-          </View>
-          <View style={styles.heroArrowPill}>
-            <Ionicons name="arrow-forward" size={16} color={colors.heroText} />
-          </View>
-        </Pressable>
-
-        {/* Quick Actions Row */}
-        <View style={styles.quickRow}>
-          <Pressable
-            onPress={() => {
-              setActiveDoc(null);
-              handleQuickImport();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Import Photos"
-            style={({ pressed }) => [
-              styles.quickCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                opacity: pressed ? 0.88 : 1,
-                transform: [{ scale: pressed ? 0.98 : 1 }],
-              },
-            ]}
-          >
-            <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
-              <Ionicons name="images-outline" size={19} color={colors.accent} />
+              <Ionicons name="search-outline" size={17} color={colors.textMuted} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search documents..."
+                placeholderTextColor={colors.textMuted}
+                accessibilityLabel="Search scanned documents"
+                style={[styles.searchInput, { color: colors.textPrimary }]}
+              />
+              {searchQuery.length > 0 ? (
+                <Pressable
+                  onPress={() => setSearchQuery('')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear search"
+                >
+                  <Ionicons name="close-circle" size={17} color={colors.textMuted} />
+                </Pressable>
+              ) : null}
             </View>
-            <Text style={[styles.quickTitle, { color: colors.textPrimary }]}>
-              Import
-            </Text>
-            <Text style={[styles.quickDesc, { color: colors.textMuted }]}>
-              Gallery
-            </Text>
-          </Pressable>
 
-          <Pressable
-            onPress={handleOpenLatestEnhance}
-            accessibilityRole="button"
-            accessibilityLabel="Crop and Enhance Filters"
-            style={({ pressed }) => [
-              styles.quickCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                opacity: pressed ? 0.88 : 1,
-                transform: [{ scale: pressed ? 0.98 : 1 }],
-              },
-            ]}
-          >
-            <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
-              <Ionicons name="color-wand-outline" size={19} color={colors.accent} />
-            </View>
-            <Text style={[styles.quickTitle, { color: colors.textPrimary }]}>
-              Enhance
-            </Text>
-            <Text style={[styles.quickDesc, { color: colors.textMuted }]}>
-              Filters
-            </Text>
-          </Pressable>
+            {activeTab === 'home' ? (
+              <>
+                {/* Hero Smart Scan Card */}
+                <Pressable
+                  onPress={() => {
+                    setActiveDoc(null);
+                    setRoute('capture');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Smart Camera Scan"
+                  style={({ pressed }) => [
+                    styles.heroCard,
+                    {
+                      backgroundColor: colors.heroBg,
+                      borderColor: colors.heroBorder,
+                      opacity: pressed ? 0.94 : 1,
+                      transform: [{ scale: pressed ? 0.99 : 1 }],
+                    },
+                  ]}
+                >
+                  <View style={styles.heroIconBadge}>
+                    <Ionicons name="scan-outline" size={24} color={colors.heroText} />
+                  </View>
+                  <View style={styles.heroTextGroup}>
+                    <Text style={[styles.heroTitle, { color: colors.heroText }]}>
+                      Scan Document
+                    </Text>
+                    <Text style={[styles.heroSubtitle, { color: colors.heroSubtext }]}>
+                      Auto-crop edges, flatten shadows & save PDF
+                    </Text>
+                  </View>
+                  <View style={styles.heroArrowPill}>
+                    <Ionicons name="arrow-forward" size={16} color={colors.heroText} />
+                  </View>
+                </Pressable>
 
-          <Pressable
-            onPress={handleOpenLatestExport}
-            accessibilityRole="button"
-            accessibilityLabel="Export to PDF or Image"
-            style={({ pressed }) => [
-              styles.quickCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                opacity: pressed ? 0.88 : 1,
-                transform: [{ scale: pressed ? 0.98 : 1 }],
-              },
-            ]}
-          >
-            <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
-              <Ionicons name="document-text-outline" size={19} color={colors.accent} />
-            </View>
-            <Text style={[styles.quickTitle, { color: colors.textPrimary }]}>
-              Export
-            </Text>
-            <Text style={[styles.quickDesc, { color: colors.textMuted }]}>
-              PDF & JPG
-            </Text>
-          </Pressable>
-        </View>
+                {/* Quick Actions Row */}
+                <View style={styles.quickRow}>
+                  <Pressable
+                    onPress={() => {
+                      setActiveDoc(null);
+                      handleQuickImport();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Import Photos"
+                    style={({ pressed }) => [
+                      styles.quickCard,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        opacity: pressed ? 0.88 : 1,
+                        transform: [{ scale: pressed ? 0.98 : 1 }],
+                      },
+                    ]}
+                  >
+                    <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                      <Ionicons name="images-outline" size={19} color={colors.accent} />
+                    </View>
+                    <Text style={[styles.quickTitle, { color: colors.textPrimary }]}>
+                      Import
+                    </Text>
+                    <Text style={[styles.quickDesc, { color: colors.textMuted }]}>
+                      Gallery
+                    </Text>
+                  </Pressable>
 
-        {/* Recent Documents */}
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-            RECENT DOCUMENTS
-          </Text>
+                  <Pressable
+                    onPress={handleOpenLatestEnhance}
+                    accessibilityRole="button"
+                    accessibilityLabel="Crop and Enhance Filters"
+                    style={({ pressed }) => [
+                      styles.quickCard,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        opacity: pressed ? 0.88 : 1,
+                        transform: [{ scale: pressed ? 0.98 : 1 }],
+                      },
+                    ]}
+                  >
+                    <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                      <Ionicons name="color-wand-outline" size={19} color={colors.accent} />
+                    </View>
+                    <Text style={[styles.quickTitle, { color: colors.textPrimary }]}>
+                      Enhance
+                    </Text>
+                    <Text style={[styles.quickDesc, { color: colors.textMuted }]}>
+                      Filters
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleOpenLatestExport}
+                    accessibilityRole="button"
+                    accessibilityLabel="Export to PDF or Image"
+                    style={({ pressed }) => [
+                      styles.quickCard,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        opacity: pressed ? 0.88 : 1,
+                        transform: [{ scale: pressed ? 0.98 : 1 }],
+                      },
+                    ]}
+                  >
+                    <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                      <Ionicons name="document-text-outline" size={19} color={colors.accent} />
+                    </View>
+                    <Text style={[styles.quickTitle, { color: colors.textPrimary }]}>
+                      Export
+                    </Text>
+                    <Text style={[styles.quickDesc, { color: colors.textMuted }]}>
+                      PDF & JPG
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.folderSummaryRow}
+              >
+                {(['General', 'Receipts', 'IDs', 'Work', 'School'] as DocumentFolder[]).map(
+                  (folder) => {
+                    const active = selectedFolder === folder;
+                    return (
+                      <Pressable
+                        key={folder}
+                        onPress={() =>
+                          setSelectedFolder((prev) => (prev === folder ? 'All' : folder))
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`Folder ${folder}, ${folderCounts[folder]} documents`}
+                        style={[
+                          styles.folderSummaryCard,
+                          {
+                            backgroundColor: active ? colors.accentSoft : colors.surface,
+                            borderColor: active ? colors.accent : colors.border,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name={active ? 'folder-open' : 'folder-outline'}
+                          size={18}
+                          color={active ? colors.accent : colors.textSecondary}
+                        />
+                        <Text
+                          style={[
+                            styles.folderSummaryName,
+                            { color: active ? colors.accent : colors.textPrimary },
+                          ]}
+                        >
+                          {folder}
+                        </Text>
+                        <Text style={[styles.folderSummaryCount, { color: colors.textMuted }]}>
+                          {folderCounts[folder]}
+                        </Text>
+                      </Pressable>
+                    );
+                  }
+                )}
+              </ScrollView>
+            )}
+
+            {/* Documents Section Header */}
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+                {activeTab === 'files' ? 'ALL DOCUMENTS' : 'RECENT DOCUMENTS'}
+              </Text>
           <View style={styles.sectionHeaderRight}>
             <Pressable
               onPress={() =>
@@ -994,6 +1236,8 @@ function MainApp() {
             );
           }}
         />
+          </>
+        )}
       </ScrollView>
 
       {selectMode ? (
@@ -1080,28 +1324,16 @@ function MainApp() {
             </Text>
           </Pressable>
         </View>
-      ) : (
-        <Pressable
-          onPress={() => {
-            setActiveDoc(null);
-            setRoute('capture');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Quick camera scan"
-          style={({ pressed }) => [
-            styles.fab,
-            {
-              backgroundColor: colors.heroBg,
-              borderColor: colors.heroBorder,
-              opacity: pressed ? 0.92 : 1,
-              transform: [{ scale: pressed ? 0.96 : 1 }],
-            },
-          ]}
-        >
-          <Ionicons name="camera" size={20} color={colors.heroText} />
-          <Text style={[styles.fabText, { color: colors.heroText }]}>Scan</Text>
-        </Pressable>
-      )}
+      ) : null}
+
+      <BottomNavBar
+        activeTab={activeTab}
+        onSelectTab={handleSelectBottomTab}
+        onPressScan={() => {
+          setActiveDoc(null);
+          setRoute('capture');
+        }}
+      />
 
       <UpdateModal
         manifest={availableUpdate}
@@ -1424,7 +1656,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 20,
     right: 20,
-    bottom: 20,
+    bottom: 78,
     flexDirection: 'row',
     gap: 10,
     padding: 10,
@@ -1445,5 +1677,50 @@ const styles = StyleSheet.create({
   bulkBtnText: {
     fontSize: 13.5,
     fontWeight: '700',
+  },
+  toolsSection: {
+    gap: 12,
+  },
+  toolsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  toolCard: {
+    width: '48%',
+    flexGrow: 1,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+    gap: 6,
+  },
+  toolCardTitle: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  toolCardDesc: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  folderSummaryRow: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  folderSummaryCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    minWidth: 96,
+    gap: 4,
+  },
+  folderSummaryName: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  folderSummaryCount: {
+    fontSize: 11.5,
+    fontWeight: '600',
   },
 });

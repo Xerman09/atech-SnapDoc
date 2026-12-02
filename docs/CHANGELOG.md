@@ -3,6 +3,10 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 9.2 — 5-Item Bottom Navigation Shell)
+- Added `src/components/BottomNavBar.tsx` with 5 CamScanner-style navigation slots (`Home`, `Files`, raised center **Scan** camera button, `Tools`, `Settings`), full Light/Dark theme tokens, and accessible tab roles.
+- Added dedicated **Files** (folder summary cards + library) and **Tools Hub** (grouped offline scan, enhance, export, and merge tools) views in `App.tsx`, auto-hiding the bottom bar on immersive full-screen flows.
+
 ### Added (Phase 9.1 — Branded Bootstrap Loader)
 - Added `src/components/AppLoadingScreen.tsx` with Light/Dark theme support, SnapDoc brand framing, and graceful startup error recovery with a Retry action.
 - Wired `bootstrapError` and `runBootstrap` retry handling into `App.tsx`.
