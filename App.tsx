@@ -686,6 +686,7 @@ function MainApp() {
             await setAutoLockTimeout(next);
             setAutoLockTimeoutState(next);
           }}
+          onBackupRestored={refreshDocuments}
           onBack={() => setRoute('home')}
           onOpenLegal={(docId) => openLegal(docId, 'settings')}
           onCheckForUpdates={async () => {

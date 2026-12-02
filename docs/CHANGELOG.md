@@ -3,6 +3,9 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Encrypted Backup Restore)
+- Added `restoreEncryptedSnapDocBackup` in `src/services/storage/backupService.ts` (`zod`-validated, MAC-verified passphrase decryption) and wired **Restore Encrypted Backup (.snapdoc)** in `src/screens/SettingsScreen.tsx` and `App.tsx`.
+
 ### Fixed (Security Audit)
 - Patched transitive dependencies via `npm audit fix` (`cross-spawn`, `node-forge`, `terser`), bringing `npm audit --audit-level=high` back to **0 high/critical** vulnerabilities.
 

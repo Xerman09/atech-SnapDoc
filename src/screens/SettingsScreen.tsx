@@ -12,7 +12,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { StudioShell } from '../components/StudioShell';
 import { BUSINESS_INFO, LegalDocId } from '../constants/legal';
-import { exportEncryptedSnapDocBackup } from '../services/storage/backupService';
+import {
+  exportEncryptedSnapDocBackup,
+  restoreEncryptedSnapDocBackup,
+} from '../services/storage/backupService';
 import { AutoLockTimeout } from '../services/storage/securePrefs';
 import { useTheme } from '../theme/ThemeContext';
 import { ThemeMode } from '../types/scanner';
@@ -27,6 +30,7 @@ interface SettingsScreenProps {
   onSaveAppPin?: (pin: string | null) => Promise<void>;
   autoLockTimeout?: AutoLockTimeout;
   onChangeAutoLockTimeout?: (timeout: AutoLockTimeout) => Promise<void>;
+  onBackupRestored?: () => Promise<void>;
   docCount?: number;
   totalPages?: number;
 }
@@ -48,6 +52,7 @@ export function SettingsScreen({
   onSaveAppPin,
   autoLockTimeout = '1m',
   onChangeAutoLockTimeout,
+  onBackupRestored,
   docCount = 0,
   totalPages = 0,
 }: SettingsScreenProps) {
@@ -56,6 +61,7 @@ export function SettingsScreen({
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pinDraft, setPinDraft] = useState('');
   const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [backupMode, setBackupMode] = useState<'export' | 'restore'>('export');
   const [backupPassphrase, setBackupPassphrase] = useState('');
   const [exportingBackup, setExportingBackup] = useState(false);
 
@@ -258,6 +264,7 @@ export function SettingsScreen({
           ) : null}
           <Pressable
             onPress={() => {
+              setBackupMode('export');
               setBackupPassphrase('');
               setBackupModalOpen(true);
             }}
@@ -273,6 +280,28 @@ export function SettingsScreen({
               <Ionicons name="archive-outline" size={17} color={colors.accent} />
               <Text style={[styles.rowText, { color: colors.textPrimary }]}>
                 Export Encrypted Backup (.snapdoc)
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setBackupMode('restore');
+              setBackupPassphrase('');
+              setBackupModalOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Restore encrypted offline .snapdoc backup"
+            style={({ pressed }) => [
+              styles.rowBtn,
+              { borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <View style={styles.rowLeft}>
+              <Ionicons name="refresh-circle-outline" size={17} color={colors.accent} />
+              <Text style={[styles.rowText, { color: colors.textPrimary }]}>
+                Restore Encrypted Backup (.snapdoc)
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
@@ -366,10 +395,14 @@ export function SettingsScreen({
         <View style={styles.pinBackdrop}>
           <View style={[styles.pinCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.pinTitle, { color: colors.textPrimary }]}>
-              Encrypted Offline Backup
+              {backupMode === 'export'
+                ? 'Encrypted Offline Backup'
+                : 'Restore Encrypted Backup'}
             </Text>
             <Text style={[styles.pinSub, { color: colors.textSecondary }]}>
-              Choose a passphrase (min. 4 characters) to encrypt your documents, OCR text, and scan history into a local .snapdoc archive.
+              {backupMode === 'export'
+                ? 'Choose a passphrase (min. 4 characters) to encrypt your documents, OCR text, and scan history into a local .snapdoc archive.'
+                : 'Enter the passphrase for your .snapdoc archive, then choose the backup file on your device.'}
             </Text>
             <TextInput
               value={backupPassphrase}
@@ -406,27 +439,49 @@ export function SettingsScreen({
                   }
                   setExportingBackup(true);
                   try {
-                    const res = await exportEncryptedSnapDocBackup(backupPassphrase);
-                    setBackupModalOpen(false);
-                    Alert.alert(
-                      'Encrypted Backup Ready',
-                      `Exported ${res.docCount} document(s) into ${res.fileName}.`
-                    );
+                    if (backupMode === 'export') {
+                      const res = await exportEncryptedSnapDocBackup(backupPassphrase);
+                      setBackupModalOpen(false);
+                      Alert.alert(
+                        'Encrypted Backup Ready',
+                        `Exported ${res.docCount} document(s) into ${res.fileName}.`
+                      );
+                    } else {
+                      const res = await restoreEncryptedSnapDocBackup(backupPassphrase);
+                      if (onBackupRestored) {
+                        await onBackupRestored();
+                      }
+                      setBackupModalOpen(false);
+                      Alert.alert(
+                        'Backup Restored',
+                        `Restored ${res.restoredDocs} document(s) and ${res.restoredBarcodes} scan history item(s).`
+                      );
+                    }
                   } catch (err) {
                     Alert.alert(
-                      'Backup Failed',
-                      err instanceof Error ? err.message : 'Could not create backup.'
+                      backupMode === 'export' ? 'Backup Failed' : 'Restore Failed',
+                      err instanceof Error ? err.message : 'Operation could not complete.'
                     );
                   } finally {
                     setExportingBackup(false);
                   }
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Create encrypted .snapdoc backup"
+                accessibilityLabel={
+                  backupMode === 'export'
+                    ? 'Create encrypted .snapdoc backup'
+                    : 'Pick and restore encrypted .snapdoc backup'
+                }
                 style={[styles.pinBtn, { backgroundColor: colors.accent, borderColor: colors.accent }]}
               >
                 <Text style={[styles.pinBtnText, { color: '#FFFFFF' }]}>
-                  {exportingBackup ? 'Encrypting...' : 'Export'}
+                  {exportingBackup
+                    ? backupMode === 'export'
+                      ? 'Encrypting...'
+                      : 'Restoring...'
+                    : backupMode === 'export'
+                      ? 'Export'
+                      : 'Pick File'}
                 </Text>
               </Pressable>
             </View>
