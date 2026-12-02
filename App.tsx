@@ -29,6 +29,7 @@ import { ExportScreen } from './src/screens/ExportScreen';
 import { LegalDocumentScreen } from './src/screens/LegalDocumentScreen';
 import { LockScreen } from './src/screens/LockScreen';
 import { OnboardingConsentScreen } from './src/screens/OnboardingConsentScreen';
+import { QrScannerScreen } from './src/screens/QrScannerScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import {
   CapturedImageAsset,
@@ -74,6 +75,7 @@ type ActiveRoute =
   | 'home'
   | 'files'
   | 'tools'
+  | 'qr'
   | 'capture'
   | 'edit'
   | 'document'
@@ -181,6 +183,10 @@ function MainApp() {
         setActiveDoc(null);
         setActivePages([]);
         setRoute('home');
+        return true;
+      }
+      if (route === 'qr') {
+        setRoute('tools');
         return true;
       }
       if (route === 'settings' || route === 'files' || route === 'tools') {
@@ -347,6 +353,15 @@ function MainApp() {
           }}
           onOpenLegal={(docId) => openLegal(docId, 'onboarding')}
         />
+      </>
+    );
+  }
+
+  if (route === 'qr') {
+    return (
+      <>
+        <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
+        <QrScannerScreen onBack={() => setRoute('tools')} />
       </>
     );
   }
@@ -710,6 +725,30 @@ function MainApp() {
                 </Text>
                 <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
                   Multi-image batch crop
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setRoute('qr')}
+                accessibilityRole="button"
+                accessibilityLabel="Open Offline QR and Barcode Scanner"
+                style={({ pressed }) => [
+                  styles.toolCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.quickIconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name="qr-code-outline" size={20} color={colors.accent} />
+                </View>
+                <Text style={[styles.toolCardTitle, { color: colors.textPrimary }]}>
+                  QR & Barcode
+                </Text>
+                <Text style={[styles.toolCardDesc, { color: colors.textSecondary }]}>
+                  Offline decode & scan history
                 </Text>
               </Pressable>
             </View>

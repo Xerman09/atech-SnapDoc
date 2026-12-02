@@ -3,6 +3,10 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 10.2 — Offline QR & Barcode Scanner Screen)
+- Added `src/screens/QrScannerScreen.tsx` with live `expo-camera` QR/1D barcode scanning, flashlight toggle, confirmed external link opening, Share/Copy actions, local Scan History list (with `formatRelativeDate`), and Web fallback decoder.
+- Wired **QR & Barcode** into the Tools Hub and `BackHandler` in `App.tsx`.
+
 ### Added (Phase 10.1 — Offline Barcode Parser & SQLite Scan History)
 - Added `src/utils/barcodeParser.ts` with `zod` validation for safe `http`/`https` URLs, Wi-Fi, vCard, Email, Phone, and 1D product barcodes (blocking unsafe URI schemes).
 - Added parameterized `barcode_history` SQLite table & CRUD (`listBarcodeHistory`, `addBarcodeHistoryItem`, `deleteBarcodeHistoryItem`, `clearBarcodeHistory`) in `src/services/storage/database.ts` with Web fallback in `src/services/storage/webDbFallback.ts`.
