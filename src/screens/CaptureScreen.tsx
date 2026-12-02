@@ -15,7 +15,10 @@ import {
   CapturedImageAsset,
   pickAndValidateImages,
 } from '../services/capture/importImages';
-import { composeIdCardA4Page } from '../services/cv/imagePipeline';
+import {
+  checkCapturedImageSharpness,
+  composeIdCardA4Page,
+} from '../services/cv/imagePipeline';
 import { saveScanImageToAppStorage } from '../services/storage/localFiles';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -114,7 +117,19 @@ export function CaptureScreen({ onCaptured, onCancel }: CaptureScreenProps) {
           ]);
         }
       } else {
-        onCaptured([asset]);
+        const sharpness = await checkCapturedImageSharpness(asset.uri);
+        if (sharpness.isBlurry) {
+          Alert.alert(
+            'Image Looks Blurry',
+            'This capture appears slightly out of focus. Would you like to retake it for sharper text?',
+            [
+              { text: 'Retake', style: 'cancel' },
+              { text: 'Keep Anyway', onPress: () => onCaptured([asset]) },
+            ]
+          );
+        } else {
+          onCaptured([asset]);
+        }
       }
     } catch {
       Alert.alert('Capture Failed', 'Could not capture photo. Please try again.');

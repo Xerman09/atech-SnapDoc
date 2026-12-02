@@ -42,6 +42,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | Notebloc Quick Workflows | Completed | Phase 9.4 | One-tap **Apply Filter to All Pages** batch processor + **1-Tap Quick Share PDF** in `DocumentDetailScreen` |
 | QR & Barcode Parser + Local History DB | Completed | Phase 10.1 | `zod`-validated `barcodeParser.ts` (HTTP/HTTPS allowlist, Wi-Fi, vCard, Email, Phone, 1D Barcodes) + `barcode_history` SQLite table |
 | Offline QR & Barcode Scanner Screen | Completed | Phase 10.2 | `QrScannerScreen` (`expo-camera` live scan, torch, safe link confirm, Share/Copy, local history, Web fallback) wired into Tools Hub |
+| Smart Capture Blur Detection | Completed | Phase 10.3 | Offline Laplacian variance sharpness check (`assessImageSharpness` / `checkCapturedImageSharpness`) with Retake prompt in `CaptureScreen` |
 
 ---
 

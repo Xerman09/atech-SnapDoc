@@ -3,6 +3,10 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 10.3 — Smart Capture Blur Detection)
+- Added `computeLaplacianVariance` and `assessImageSharpness` in `src/services/cv/edgeDetector.ts` and `checkCapturedImageSharpness` in `src/services/cv/imagePipeline.ts`.
+- Wired a post-capture blur warning (*"Image Looks Blurry — Retake / Keep Anyway"*) into `src/screens/CaptureScreen.tsx` and added unit test coverage in `src/__tests__/cvAndFilters.test.ts`.
+
 ### Added (Phase 10.2 — Offline QR & Barcode Scanner Screen)
 - Added `src/screens/QrScannerScreen.tsx` with live `expo-camera` QR/1D barcode scanning, flashlight toggle, confirmed external link opening, Share/Copy actions, local Scan History list (with `formatRelativeDate`), and Web fallback decoder.
 - Wired **QR & Barcode** into the Tools Hub and `BackHandler` in `App.tsx`.

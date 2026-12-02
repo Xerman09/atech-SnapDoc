@@ -675,3 +675,62 @@ export function shouldRotate90ForUprightText(
   const colVar = variance(colEnergy) / (height * height);
   return colVar > rowVar * 1.45;
 }
+
+/**
+ * Computes the variance of the discrete 4-neighbor Laplacian over the central
+ * 80% of an RGBA image to measure optical focus / sharpness offline.
+ */
+export function computeLaplacianVariance(
+  rgba: Uint8Array,
+  width: number,
+  height: number
+): number {
+  if (width < 12 || height < 12) return 0;
+
+  const luma = new Float32Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    const idx = i * 4;
+    luma[i] = 0.299 * rgba[idx] + 0.587 * rgba[idx + 1] + 0.114 * rgba[idx + 2];
+  }
+
+  const x0 = Math.max(1, Math.floor(width * 0.1));
+  const x1 = Math.min(width - 2, Math.ceil(width * 0.9));
+  const y0 = Math.max(1, Math.floor(height * 0.1));
+  const y1 = Math.min(height - 2, Math.ceil(height * 0.9));
+
+  let sum = 0;
+  let sumSq = 0;
+  let count = 0;
+
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = y * width + x;
+      const lap =
+        luma[i - 1] +
+        luma[i + 1] +
+        luma[i - width] +
+        luma[i + width] -
+        4 * luma[i];
+      sum += lap;
+      sumSq += lap * lap;
+      count++;
+    }
+  }
+
+  if (count === 0) return 0;
+  const mean = sum / count;
+  return Math.max(0, sumSq / count - mean * mean);
+}
+
+export function assessImageSharpness(
+  rgba: Uint8Array,
+  width: number,
+  height: number,
+  blurThreshold = 45
+): { variance: number; isBlurry: boolean } {
+  const variance = computeLaplacianVariance(rgba, width, height);
+  return {
+    variance,
+    isBlurry: variance < blurThreshold,
+  };
+}

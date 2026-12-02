@@ -7,7 +7,11 @@ import { AdjustmentSettings, CropQuad, FilterPreset } from '../../types/scanner'
 import { sanitizeFilename } from '../../utils/fileValidation';
 import { getScansDirectory, saveScanImageToAppStorage } from '../storage/localFiles';
 import { applyScanFilterToRgba } from '../filters/scanFilters';
-import { detectDocumentQuad, shouldRotate90ForUprightText } from './edgeDetector';
+import {
+  assessImageSharpness,
+  detectDocumentQuad,
+  shouldRotate90ForUprightText,
+} from './edgeDetector';
 import {
   estimateTargetDimensions,
   getDefaultCropQuad,
@@ -54,6 +58,21 @@ export async function rotateImage90(
   );
   const savedUri = saveScanImageToAppStorage(result.uri, `rot_${Date.now()}.jpg`, 'jpg');
   return { uri: savedUri, width: result.width, height: result.height };
+}
+
+/**
+ * Evaluates optical sharpness of a captured photo at 320px using Laplacian variance
+ * to warn users about out-of-focus or motion-blurred captures offline.
+ */
+export async function checkCapturedImageSharpness(
+  uri: string
+): Promise<{ variance: number; isBlurry: boolean }> {
+  try {
+    const decoded = await decodeWorkingImage(uri, 320);
+    return assessImageSharpness(decoded.data, decoded.width, decoded.height);
+  } catch {
+    return { variance: 999, isBlurry: false };
+  }
 }
 
 /**

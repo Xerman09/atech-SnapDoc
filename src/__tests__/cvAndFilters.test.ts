@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assessImageSharpness,
   detectDocumentQuad,
   shouldRotate90ForUprightText,
 } from '../services/cv/edgeDetector';
@@ -298,5 +299,26 @@ describe('CV geometry and scan filter engine', () => {
     expect(out[2]).toBe(255);
     // Ink stays crisp dark
     expect(out[inkIdx]).toBeLessThan(80);
+  });
+
+  it('distinguishes sharp text-like edges from blurry flat images via Laplacian variance', () => {
+    const w = 40;
+    const h = 40;
+    const blurry = new Uint8Array(w * h * 4).fill(210);
+    const sharp = new Uint8Array(w * h * 4).fill(245);
+    // Draw crisp dark alternating text stripes in center
+    for (let y = 8; y < 32; y += 3) {
+      for (let x = 8; x < 32; x++) {
+        const idx = (y * w + x) * 4;
+        sharp[idx] = 20;
+        sharp[idx + 1] = 20;
+        sharp[idx + 2] = 20;
+      }
+    }
+    const blurRes = assessImageSharpness(blurry, w, h);
+    const sharpRes = assessImageSharpness(sharp, w, h);
+    expect(blurRes.isBlurry).toBe(true);
+    expect(sharpRes.isBlurry).toBe(false);
+    expect(sharpRes.variance).toBeGreaterThan(blurRes.variance);
   });
 });
