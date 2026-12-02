@@ -12,6 +12,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { StudioShell } from '../components/StudioShell';
 import { BUSINESS_INFO, LegalDocId } from '../constants/legal';
+import { exportEncryptedSnapDocBackup } from '../services/storage/backupService';
+import { AutoLockTimeout } from '../services/storage/securePrefs';
 import { useTheme } from '../theme/ThemeContext';
 import { ThemeMode } from '../types/scanner';
 import { formatShortDate } from '../utils/dateFormat';
@@ -23,6 +25,8 @@ interface SettingsScreenProps {
   onDeleteAllData: () => void;
   hasAppPin?: boolean;
   onSaveAppPin?: (pin: string | null) => Promise<void>;
+  autoLockTimeout?: AutoLockTimeout;
+  onChangeAutoLockTimeout?: (timeout: AutoLockTimeout) => Promise<void>;
   docCount?: number;
   totalPages?: number;
 }
@@ -42,6 +46,8 @@ export function SettingsScreen({
   onDeleteAllData,
   hasAppPin = false,
   onSaveAppPin,
+  autoLockTimeout = '1m',
+  onChangeAutoLockTimeout,
   docCount = 0,
   totalPages = 0,
 }: SettingsScreenProps) {
@@ -49,6 +55,9 @@ export function SettingsScreen({
   const releaseDateText = formatShortDate(BUSINESS_INFO.releaseDateMs);
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pinDraft, setPinDraft] = useState('');
+  const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [exportingBackup, setExportingBackup] = useState(false);
 
   const confirmDeleteAll = () => {
     Alert.alert(
@@ -215,6 +224,59 @@ export function SettingsScreen({
               <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </Pressable>
           ) : null}
+          {hasAppPin && onChangeAutoLockTimeout ? (
+            <Pressable
+              onPress={() => {
+                const cycle: AutoLockTimeout[] = ['immediate', '1m', '5m', 'never'];
+                const next = cycle[(cycle.indexOf(autoLockTimeout) + 1) % cycle.length];
+                void onChangeAutoLockTimeout(next);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Cycle auto-lock timeout"
+              style={({ pressed }) => [
+                styles.rowBtn,
+                { borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <View style={styles.rowLeft}>
+                <Ionicons name="timer-outline" size={17} color={colors.textSecondary} />
+                <Text style={[styles.rowText, { color: colors.textPrimary }]}>
+                  Auto-Lock Timeout
+                </Text>
+              </View>
+              <Text style={[styles.infoMeta, { color: colors.accent, fontWeight: '600' }]}>
+                {autoLockTimeout === 'immediate'
+                  ? 'Immediate'
+                  : autoLockTimeout === '1m'
+                    ? '1 min'
+                    : autoLockTimeout === '5m'
+                      ? '5 min'
+                      : 'Never'}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={() => {
+              setBackupPassphrase('');
+              setBackupModalOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Export encrypted offline .snapdoc backup"
+            style={({ pressed }) => [
+              styles.rowBtn,
+              { borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <View style={styles.rowLeft}>
+              <Ionicons name="archive-outline" size={17} color={colors.accent} />
+              <Text style={[styles.rowText, { color: colors.textPrimary }]}>
+                Export Encrypted Backup (.snapdoc)
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </Pressable>
           <Pressable
             onPress={confirmDeleteAll}
             accessibilityRole="button"
@@ -289,6 +351,83 @@ export function SettingsScreen({
                 style={[styles.pinBtn, { backgroundColor: colors.accent, borderColor: colors.accent }]}
               >
                 <Text style={[styles.pinBtnText, { color: '#FFFFFF' }]}>Save PIN</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={backupModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setBackupModalOpen(false)}
+      >
+        <View style={styles.pinBackdrop}>
+          <View style={[styles.pinCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.pinTitle, { color: colors.textPrimary }]}>
+              Encrypted Offline Backup
+            </Text>
+            <Text style={[styles.pinSub, { color: colors.textSecondary }]}>
+              Choose a passphrase (min. 4 characters) to encrypt your documents, OCR text, and scan history into a local .snapdoc archive.
+            </Text>
+            <TextInput
+              value={backupPassphrase}
+              onChangeText={setBackupPassphrase}
+              secureTextEntry
+              autoFocus
+              placeholder="Enter backup passphrase"
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel="Encrypted backup passphrase"
+              style={[
+                styles.pinInput,
+                {
+                  color: colors.textPrimary,
+                  borderColor: colors.border,
+                  backgroundColor: colors.background,
+                },
+              ]}
+            />
+            <View style={styles.pinActions}>
+              <Pressable
+                onPress={() => setBackupModalOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel encrypted backup"
+                style={[styles.pinBtn, { borderColor: colors.border }]}
+              >
+                <Text style={[styles.pinBtnText, { color: colors.textSecondary }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={exportingBackup}
+                onPress={async () => {
+                  if (backupPassphrase.length < 4) {
+                    Alert.alert('Passphrase Too Short', 'Enter at least 4 characters.');
+                    return;
+                  }
+                  setExportingBackup(true);
+                  try {
+                    const res = await exportEncryptedSnapDocBackup(backupPassphrase);
+                    setBackupModalOpen(false);
+                    Alert.alert(
+                      'Encrypted Backup Ready',
+                      `Exported ${res.docCount} document(s) into ${res.fileName}.`
+                    );
+                  } catch (err) {
+                    Alert.alert(
+                      'Backup Failed',
+                      err instanceof Error ? err.message : 'Could not create backup.'
+                    );
+                  } finally {
+                    setExportingBackup(false);
+                  }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Create encrypted .snapdoc backup"
+                style={[styles.pinBtn, { backgroundColor: colors.accent, borderColor: colors.accent }]}
+              >
+                <Text style={[styles.pinBtnText, { color: '#FFFFFF' }]}>
+                  {exportingBackup ? 'Encrypting...' : 'Export'}
+                </Text>
               </Pressable>
             </View>
           </View>

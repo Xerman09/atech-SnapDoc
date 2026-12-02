@@ -6,6 +6,9 @@ const KEY_CONSENTED = 'snapdoc_user_consented';
 const KEY_THEME_MODE = 'snapdoc_theme_mode';
 const KEY_SAVED_SIGNATURE = 'snapdoc_saved_signature';
 const KEY_APP_PIN = 'snapdoc_app_pin';
+const KEY_AUTO_LOCK_TIMEOUT = 'snapdoc_auto_lock_timeout';
+
+export type AutoLockTimeout = 'immediate' | '1m' | '5m' | 'never';
 
 function webStorageGet(key: string): string | null {
   try {
@@ -142,12 +145,40 @@ export async function setAppPin(pin: string | null): Promise<void> {
   }
 }
 
+export async function getAutoLockTimeout(): Promise<AutoLockTimeout> {
+  try {
+    const val =
+      Platform.OS === 'web'
+        ? webStorageGet(KEY_AUTO_LOCK_TIMEOUT)
+        : await SecureStore.getItemAsync(KEY_AUTO_LOCK_TIMEOUT);
+    if (val === 'immediate' || val === '1m' || val === '5m' || val === 'never') {
+      return val;
+    }
+    return '1m';
+  } catch {
+    return '1m';
+  }
+}
+
+export async function setAutoLockTimeout(timeout: AutoLockTimeout): Promise<void> {
+  if (Platform.OS === 'web') {
+    webStorageSet(KEY_AUTO_LOCK_TIMEOUT, timeout);
+    return;
+  }
+  try {
+    await SecureStore.setItemAsync(KEY_AUTO_LOCK_TIMEOUT, timeout);
+  } catch {
+    // Ignore if unavailable
+  }
+}
+
 export async function clearSecurePrefs(): Promise<void> {
   if (Platform.OS === 'web') {
     webStorageSet(KEY_CONSENTED, null);
     webStorageSet(KEY_THEME_MODE, null);
     webStorageSet(KEY_SAVED_SIGNATURE, null);
     webStorageSet(KEY_APP_PIN, null);
+    webStorageSet(KEY_AUTO_LOCK_TIMEOUT, null);
     return;
   }
   try {
@@ -155,6 +186,7 @@ export async function clearSecurePrefs(): Promise<void> {
     await SecureStore.deleteItemAsync(KEY_THEME_MODE);
     await SecureStore.deleteItemAsync(KEY_SAVED_SIGNATURE);
     await SecureStore.deleteItemAsync(KEY_APP_PIN);
+    await SecureStore.deleteItemAsync(KEY_AUTO_LOCK_TIMEOUT);
   } catch {
     // Best-effort cleanup
   }

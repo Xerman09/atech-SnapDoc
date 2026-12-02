@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   BackHandler,
   FlatList,
   Image,
@@ -63,10 +64,13 @@ import {
 } from './src/services/storage/database';
 import { deleteAllScanFiles } from './src/services/storage/localFiles';
 import {
+  AutoLockTimeout,
   clearSecurePrefs,
   getAppPin,
+  getAutoLockTimeout,
   getStoredConsent,
   setAppPin,
+  setAutoLockTimeout,
   setStoredConsent,
 } from './src/services/storage/securePrefs';
 import {
@@ -99,7 +103,9 @@ function MainApp() {
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [hasConsented, setHasConsented] = useState(false);
   const [appPin, setAppPinState] = useState<string | null>(null);
+  const [autoLockTimeout, setAutoLockTimeoutState] = useState<AutoLockTimeout>('1m');
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const backgroundedAtRef = useRef<number | null>(null);
   const [route, setRoute] = useState<ActiveRoute>('onboarding');
   const [legalReturnRoute, setLegalReturnRoute] = useState<'onboarding' | 'settings'>('onboarding');
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocId>('privacy');
@@ -150,9 +156,10 @@ function MainApp() {
     setInitializing(true);
     setBootstrapError(null);
     try {
-      const [consented, storedPin, docs, trashed] = await Promise.all([
+      const [consented, storedPin, storedTimeout, docs, trashed] = await Promise.all([
         getStoredConsent(),
         getAppPin(),
+        getAutoLockTimeout(),
         listDocuments(),
         listTrashDocuments(),
       ]);
@@ -160,6 +167,7 @@ function MainApp() {
       setTrashDocuments(trashed);
       setHasConsented(consented);
       setAppPinState(storedPin);
+      setAutoLockTimeoutState(storedTimeout);
       setIsUnlocked(!storedPin);
       setRoute(consented ? 'home' : 'onboarding');
       setInitializing(false);
@@ -180,6 +188,28 @@ function MainApp() {
   useEffect(() => {
     void runBootstrap();
   }, [runBootstrap]);
+
+  useEffect(() => {
+    if (!appPin || autoLockTimeout === 'never') return;
+    const timeoutMs =
+      autoLockTimeout === 'immediate'
+        ? 0
+        : autoLockTimeout === '1m'
+          ? 60_000
+          : 300_000;
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'background' || nextState === 'inactive') {
+        backgroundedAtRef.current = Date.now();
+      } else if (nextState === 'active' && backgroundedAtRef.current !== null) {
+        const elapsed = Date.now() - backgroundedAtRef.current;
+        backgroundedAtRef.current = null;
+        if (elapsed >= timeoutMs) {
+          setIsUnlocked(false);
+        }
+      }
+    });
+    return () => sub.remove();
+  }, [appPin, autoLockTimeout]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -650,6 +680,11 @@ function MainApp() {
             await setAppPin(pin);
             setAppPinState(pin);
             setIsUnlocked(true);
+          }}
+          autoLockTimeout={autoLockTimeout}
+          onChangeAutoLockTimeout={async (next) => {
+            await setAutoLockTimeout(next);
+            setAutoLockTimeoutState(next);
           }}
           onBack={() => setRoute('home')}
           onOpenLegal={(docId) => openLegal(docId, 'settings')}
