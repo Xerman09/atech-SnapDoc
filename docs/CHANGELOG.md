@@ -2,6 +2,10 @@
 
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
+## [Unreleased] — Dec 2, 2026
+### Added (Improvement Plan)
+- Created `docs/IMPROVEMENT_PLAN.md` detailing the reverse-engineered CamScanner & Notebloc Scanner phased roadmap (Phases 9–16) built on top of `v1.0.18`.
+
 ## [Unreleased] — Nov 17, 2026
 ### Release v1.0.18 — Literal Flatbed Scan Look in Magic Color
 - Upgraded `magic_color` in `src/services/filters/scanFilters.ts` with paper-cast neutralization (smoothly snapping low-chroma paper pixels to pure `255` white while deepening dark ink and boosting stamp/logo color saturation) for a literal flatbed-scanned look.
