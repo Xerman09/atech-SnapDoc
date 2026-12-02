@@ -3,6 +3,9 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Fixed (Security Audit)
+- Patched transitive dependencies via `npm audit fix` (`cross-spawn`, `node-forge`, `terser`), bringing `npm audit --audit-level=high` back to **0 high/critical** vulnerabilities.
+
 ### Added (Phase 16 — Auto-Lock Timeout & Encrypted Offline .snapdoc Backup)
 - Added configurable **Auto-Lock Timeout** (`immediate`, `1m`, `5m`, `never`) stored in `expo-secure-store` (`src/services/storage/securePrefs.ts`) with `AppState` background lock enforcement in `App.tsx`.
 - Added authenticated passphrase-encrypted offline `.snapdoc` backup codec (`src/utils/backupCrypto.ts`) and archive exporter (`src/services/storage/backupService.ts`) wired into `src/screens/SettingsScreen.tsx`.
