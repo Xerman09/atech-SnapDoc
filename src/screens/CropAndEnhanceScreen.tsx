@@ -17,7 +17,9 @@ import { SignatureModal } from '../components/SignatureModal';
 import {
   autoDetectNormalizedQuad,
   autoOrientImageIfNeeded,
+  clearPreviewCache,
   processScanPage,
+  renderFastPreview,
   rotateImage90,
   splitSpreadPage,
 } from '../services/cv/imagePipeline';
@@ -240,13 +242,19 @@ export function CropAndEnhanceScreen({
     []
   );
 
+  useEffect(() => {
+    return () => {
+      clearPreviewCache();
+    };
+  }, []);
+
   const runProcessing = async (
     nextFilter = filter,
     nextAdjustments = adjustments
   ) => {
     setBusy(true);
     try {
-      const res = await processScanPage(
+      const res = await renderFastPreview(
         sourceUri,
         quad,
         nextFilter,
@@ -257,6 +265,27 @@ export function CropAndEnhanceScreen({
     } catch (err) {
       const detail = err instanceof Error && err.message ? `\n\n${err.message}` : '';
       Alert.alert('Processing Error', `Could not process the document image.${detail}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveFullRes = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const fullRes = await processScanPage(sourceUri, quad, filter, adjustments);
+      clearPreviewCache();
+      onSave({
+        originalUri: sourceUri,
+        processedUri: fullRes.uri,
+        cropQuad: quad,
+        filter,
+        adjustments,
+      });
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? `\n\n${err.message}` : '';
+      Alert.alert('Save Error', `Could not save full-resolution scan.${detail}`);
     } finally {
       setBusy(false);
     }
@@ -308,15 +337,9 @@ export function CropAndEnhanceScreen({
         <Pressable
           onPress={() => {
             if (step === 'crop') {
-              runProcessing();
+              void runProcessing();
             } else if (processedUri) {
-              onSave({
-                originalUri: sourceUri,
-                processedUri,
-                cropQuad: quad,
-                filter,
-                adjustments,
-              });
+              void handleSaveFullRes();
             }
           }}
           disabled={busy}

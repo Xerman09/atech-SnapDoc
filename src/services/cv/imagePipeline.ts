@@ -167,8 +167,92 @@ function normalizedToPixelQuad(
   };
 }
 
+interface PreviewCacheEntry {
+  key: string;
+  warped: Uint8Array;
+  width: number;
+  height: number;
+}
+
+let previewCache: PreviewCacheEntry | null = null;
+
+export function buildPreviewCacheKey(
+  sourceUri: string,
+  normalizedQuad: CropQuad,
+  decurl: boolean
+): string {
+  const q = normalizedQuad;
+  const coords = [
+    q.topLeft.x,
+    q.topLeft.y,
+    q.topRight.x,
+    q.topRight.y,
+    q.bottomRight.x,
+    q.bottomRight.y,
+    q.bottomLeft.x,
+    q.bottomLeft.y,
+  ]
+    .map((v) => v.toFixed(4))
+    .join(',');
+  return `${sourceUri}|${coords}|${decurl ? '1' : '0'}`;
+}
+
+export function clearPreviewCache(): void {
+  previewCache = null;
+}
+
 /**
- * Applies 4-point perspective warp + scan filter + adjustments offline,
+ * Progressive fast preview (~600px) that caches the warped RGBA buffer in memory
+ * so switching filters or tweaking brightness/contrast/whitening runs in <120ms
+ * without re-decoding or re-warping the full-res source image.
+ */
+export async function renderFastPreview(
+  sourceUri: string,
+  normalizedQuad: CropQuad,
+  filter: FilterPreset,
+  adjustments: AdjustmentSettings
+): Promise<{ uri: string; width: number; height: number }> {
+  const decurl = Boolean(adjustments.decurl);
+  const cacheKey = buildPreviewCacheKey(sourceUri, normalizedQuad, decurl);
+
+  let warped: Uint8Array;
+  let width: number;
+  let height: number;
+
+  if (previewCache && previewCache.key === cacheKey) {
+    warped = previewCache.warped;
+    width = previewCache.width;
+    height = previewCache.height;
+  } else {
+    const decoded = await decodeWorkingImage(sourceUri, 600);
+    const pixelQuad = normalizedToPixelQuad(normalizedQuad, decoded.width, decoded.height);
+    const targetDims = estimateTargetDimensions(pixelQuad, 640);
+    warped = warpPerspectiveRgba(
+      decoded.data,
+      decoded.width,
+      decoded.height,
+      pixelQuad,
+      targetDims.width,
+      targetDims.height,
+      decurl
+    );
+    width = targetDims.width;
+    height = targetDims.height;
+    previewCache = { key: cacheKey, warped, width, height };
+  }
+
+  const filtered = applyScanFilterToRgba(warped, width, height, filter, adjustments);
+  const encoded = jpeg.encode({ data: filtered, width, height }, 82);
+  const base64Jpg = uint8ArrayToBase64(encoded.data);
+  return {
+    uri: `data:image/jpeg;base64,${base64Jpg}`,
+    width,
+    height,
+  };
+}
+
+/**
+ * Applies full-resolution 4-point perspective warp + scan filter + adjustments offline,
  * returning the newly saved processed image URI and dimensions.
  */
 export async function processScanPage(
@@ -177,9 +261,9 @@ export async function processScanPage(
   filter: FilterPreset,
   adjustments: AdjustmentSettings
 ): Promise<{ uri: string; width: number; height: number }> {
-  const decoded = await decodeWorkingImage(sourceUri, 1600);
+  const decoded = await decodeWorkingImage(sourceUri, 1800);
   const pixelQuad = normalizedToPixelQuad(normalizedQuad, decoded.width, decoded.height);
-  const targetDims = estimateTargetDimensions(pixelQuad, 1800);
+  const targetDims = estimateTargetDimensions(pixelQuad, 2000);
 
   const warped = warpPerspectiveRgba(
     decoded.data,

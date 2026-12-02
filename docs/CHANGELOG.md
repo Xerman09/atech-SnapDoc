@@ -3,6 +3,10 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 9.3 — Progressive Dual-Pass Preview)
+- Added `renderFastPreview`, `buildPreviewCacheKey`, and `clearPreviewCache` in `src/services/cv/imagePipeline.ts` to cache the `600px` warped RGBA buffer in memory for instant preset and slider previews without redundant disk writes.
+- Updated `src/screens/CropAndEnhanceScreen.tsx` to use `renderFastPreview` during interactive editing and render full-resolution (`2000px`) output via `processScanPage` on Save.
+
 ### Added (Phase 9.2 — 5-Item Bottom Navigation Shell)
 - Added `src/components/BottomNavBar.tsx` with 5 CamScanner-style navigation slots (`Home`, `Files`, raised center **Scan** camera button, `Tools`, `Settings`), full Light/Dark theme tokens, and accessible tab roles.
 - Added dedicated **Files** (folder summary cards + library) and **Tools Hub** (grouped offline scan, enhance, export, and merge tools) views in `App.tsx`, auto-hiding the bottom bar on immersive full-screen flows.
