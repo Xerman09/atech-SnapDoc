@@ -59,6 +59,27 @@ jobs:
       - name: Expo Prebuild (Android)
         run: npx expo prebuild --platform android --non-interactive
 
+      - name: Optimize APK Compression (jniLibs deflate + locale strip)
+        run: |
+          node -e "
+            const fs = require('fs');
+            const p = 'android/app/build.gradle';
+            let g = fs.readFileSync(p, 'utf8');
+            if (!g.includes('useLegacyPackaging')) {
+              g = g.replace(
+                /android\s*\{/,
+                'android {\n    packagingOptions {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }'
+              );
+            }
+            if (!g.includes('resourceConfigurations')) {
+              g = g.replace(
+                /defaultConfig\s*\{/,
+                'defaultConfig {\n        resourceConfigurations += [\"en\"]'
+              );
+            }
+            fs.writeFileSync(p, g);
+          "
+
       - name: Build compressed Release APK (arm64-v8a)
         working-directory: android
         run: |
@@ -70,8 +91,10 @@ jobs:
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           RAW_APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
-          APK_NAME="snapdoc-${VERSION}.apk"
+          APK_NAME="atech-docscan-${VERSION}.apk"
           cp "$RAW_APK" "$APK_NAME"
+          SIZE_MB=$(du -m "$APK_NAME" | awk '{print $1}')
+          echo "Compressed APK size: ${SIZE_MB} MB"
           SHA256=$(sha256sum "$APK_NAME" | awk '{print $1}')
           echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
@@ -79,7 +102,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SnapDoc-release-apk
+          name: ATECH-DocScan-release-apk
           path: ${{ steps.apk.outputs.apk_name }}
           if-no-files-found: error
           retention-days: 7
@@ -94,7 +117,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_NAME" --clobber
           else
-            gh release create "$TAG" "$APK_NAME" --title "SnapDoc $TAG" --notes "Automated compressed Android release ($TAG)."
+            gh release create "$TAG" "$APK_NAME" --title "ATECH DocScan $TAG" --notes "Automated compressed Android release ($TAG)."
           fi
 
       - name: Update update-manifest.json
@@ -109,7 +132,7 @@ jobs:
               version: process.env.VERSION,
               apkUrl: process.env.APK_URL,
               sha256: process.env.SHA256,
-              notes: 'New SnapDoc v' + process.env.VERSION + ' release with improved scanning, safe area fixes, and shadow-removal filters.',
+              notes: 'New ATECH DocScan v' + process.env.VERSION + ' release with compressed APK, offline CamScanner & Notebloc suite, and startup stability fixes.',
               releasedAt: Date.now()
             };
             fs.writeFileSync('update-manifest.json', JSON.stringify(manifest, null, 2) + '\n');

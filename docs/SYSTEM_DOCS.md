@@ -52,6 +52,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | Privacy Vault & Encrypted Backup | Completed | Phase 16 | Configurable **Auto-Lock Timeout** (`Immediate`, `1m`, `5m`, `Never`) via `AppState` + passphrase-encrypted offline `.snapdoc` backup export & restore (`backupCrypto.ts` / `backupService.ts`) |
 | ATECH DocScan Rebrand & A-Monogram Icon | Completed | `v2.0.1` | Rebranded display name to **DocScan** (`by ATECH` / **ATECH DocScan**) with new royal-cobalt geometric **"A"** scanner icon across all Android/iOS/Web assets while preserving `com.atechsystem.snapdoc` package ID for seamless OTA updates |
 | Startup Crash Fix & Hooks Guard | Completed | `v2.0.2` | Fixed React Rules of Hooks crash (`folderCounts` `useMemo` moved above early returns in `App.tsx`), added root `AppErrorBoundary`, automated `hooksSafety.test.ts` CI guard, and permanent `.agents/rules/crash-prevention.md` + `AGENTS.md` rules |
+| Aggressive APK Compression | Completed | `v2.0.3` | Enabled `jniLibs.useLegacyPackaging = true` (DEFLATE native `.so` compression), `resourceConfigurations += ["en"]` locale stripping, R8/ProGuard + resource shrinking, Hermes, and `arm64-v8a` ABI targeting in CI |
 
 ---
 

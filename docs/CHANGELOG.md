@@ -2,6 +2,11 @@
 
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
+## [2.0.3] — Dec 2, 2026
+### Improved (Aggressive APK File Size Compression)
+- Updated `.github/workflows/build-apk.yml` to inject `packagingOptions { jniLibs { useLegacyPackaging = true } }` (DEFLATE-compressing all native `.so` libraries inside the APK) and `resourceConfigurations += ["en"]` (stripping unused AndroidX locale tables), alongside existing R8/ProGuard, resource shrinking, Hermes, and `arm64-v8a` targeting.
+- Updated release artifact naming to `atech-docscan-<version>.apk` and release titles/manifest copy to **ATECH DocScan**, and bumped version to `2.0.3` (`android.versionCode: 22`).
+
 ## [2.0.2] — Dec 2, 2026
 ### Fixed (Critical Launch Crash in v2.0.0 / v2.0.1)
 - **Root Cause:** `folderCounts = useMemo(...)` in `App.tsx` was placed after conditional early `return` statements (`if (initializing || bootstrapError) return ...`), causing React 19 to throw `Rendered more hooks than during the previous render` immediately after startup bootstrap finished.
