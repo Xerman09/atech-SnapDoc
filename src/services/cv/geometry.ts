@@ -38,6 +38,46 @@ export function getDefaultCropQuad(
   };
 }
 
+const STANDARD_SHEET_RATIOS = [
+  1 / Math.SQRT2, // A4 / ISO portrait (~0.7071)
+  Math.SQRT2, // A4 / ISO landscape (~1.4142)
+  8.5 / 11, // US Letter portrait (~0.7727)
+  11 / 8.5, // US Letter landscape (~1.2941)
+  85.6 / 53.98, // CR-80 ID card landscape (~1.5858)
+  53.98 / 85.6, // CR-80 ID card portrait (~0.6306)
+];
+
+/**
+ * Estimates the true aspect ratio (width / height) of a perspective-projected
+ * rectangular sheet, compensating for trapezoid foreshortening and optionally
+ * snapping to standard paper sizes (A4, Letter, CR-80) when within 4.5%.
+ */
+export function estimatePerspectiveAspectRatio(quad: CropQuad): number {
+  const topW = distance(quad.topLeft, quad.topRight);
+  const bottomW = distance(quad.bottomLeft, quad.bottomRight);
+  const leftH = distance(quad.topLeft, quad.bottomLeft);
+  const rightH = distance(quad.topRight, quad.bottomRight);
+
+  const avgW = Math.max(1, (topW + bottomW) * 0.5);
+  const avgH = Math.max(1, (leftH + rightH) * 0.5);
+
+  // Perspective foreshortening correction: a tilted sheet appears shorter along
+  // the axis whose opposite sides differ most in length.
+  const wRatio = Math.max(topW, bottomW) / Math.max(1, Math.min(topW, bottomW));
+  const hRatio = Math.max(leftH, rightH) / Math.max(1, Math.min(leftH, rightH));
+  const foreshortenBoost = Math.sqrt(Math.max(1, wRatio) / Math.max(1, hRatio));
+
+  let ratio = (avgW / avgH) / Math.min(1.35, Math.max(0.74, foreshortenBoost));
+
+  for (const std of STANDARD_SHEET_RATIOS) {
+    if (Math.abs(ratio - std) / std <= 0.045) {
+      ratio = std;
+      break;
+    }
+  }
+  return Math.max(0.25, Math.min(4, ratio));
+}
+
 export function estimateTargetDimensions(
   quad: CropQuad,
   maxDimension = 1600
@@ -47,8 +87,19 @@ export function estimateTargetDimensions(
   const leftH = distance(quad.topLeft, quad.bottomLeft);
   const rightH = distance(quad.topRight, quad.bottomRight);
 
-  let width = Math.max(1, Math.round(Math.max(topW, bottomW)));
-  let height = Math.max(1, Math.round(Math.max(leftH, rightH)));
+  const rawMaxW = Math.max(1, Math.max(topW, bottomW));
+  const rawMaxH = Math.max(1, Math.max(leftH, rightH));
+  const aspect = estimatePerspectiveAspectRatio(quad);
+
+  let width: number;
+  let height: number;
+  if (aspect >= 1) {
+    width = Math.max(rawMaxW, rawMaxH * aspect);
+    height = width / aspect;
+  } else {
+    height = Math.max(rawMaxH, rawMaxW / aspect);
+    width = height * aspect;
+  }
 
   const scale = Math.min(1, maxDimension / Math.max(width, height));
   width = Math.max(1, Math.round(width * scale));

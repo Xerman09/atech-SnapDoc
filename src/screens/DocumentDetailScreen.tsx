@@ -51,6 +51,8 @@ interface DocumentDetailScreenProps {
 const FILTER_LABELS: Record<ScannedPage['filter'], string> = {
   original: 'Original',
   magic_color: 'Magic Color',
+  notebook_clean: 'Notebook Clean',
+  erase_handwriting: 'Erase Handwriting',
   grayscale: 'Grayscale',
   bw_scan: 'Black & White',
   receipt: 'Receipt',

@@ -3,6 +3,13 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 11 — Notebloc Paper Intelligence & Deep Offline CV Filters)
+- Added `notebook_clean` (**Notebook Clean**) preset in `src/services/filters/scanFilters.ts` to erase faint cyan/gray ruled & graph notebook lines while keeping dark ink and neon highlighters vivid.
+- Added `erase_handwriting` (**Erase Ink / Test Paper**) preset to strip colored pen and pencil strokes from black-printed worksheets offline.
+- Added perspective aspect-ratio recovery (`estimatePerspectiveAspectRatio` in `src/services/cv/geometry.ts`) with standard sheet ratio snapping (A4, Letter, CR-80).
+- Enabled non-destructive re-editing by restoring saved `cropQuad`, `filter`, and `adjustments` when re-opening any page in `CropAndEnhanceScreen.tsx`.
+- Added unit tests in `src/__tests__/cvAndFilters.test.ts`.
+
 ### Added (Phase 10.4 — Passport & Book Capture Templates + Mode Strip)
 - Upgraded `src/screens/CaptureScreen.tsx` with a horizontal CamScanner-style capture mode strip (`Single`, `Batch`, `ID Card`, `Passport`, `Book`).
 - Added **Passport Spread** (horizontal center-fold guide) and **Book 2-Page Spread** (vertical center-spine guide) framing overlays.

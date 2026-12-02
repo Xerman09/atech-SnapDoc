@@ -399,12 +399,18 @@ function MainApp() {
         setRoute('document');
       }
     };
+    const editingPage = editingPageId
+      ? activePages.find((p) => p.id === editingPageId)
+      : undefined;
     return (
       <>
         <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
         <CropAndEnhanceScreen
-          key={pendingUri}
+          key={`${pendingUri}_${editingPageId ?? 'new'}`}
           initialUri={pendingUri}
+          initialQuad={editingPage?.cropQuad}
+          initialFilter={editingPage?.filter}
+          initialAdjustments={editingPage?.adjustments}
           queueLabel={queueLabel}
           onSave={async (edited) => {
             if (editingPageId) {

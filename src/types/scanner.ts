@@ -3,6 +3,8 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 export type FilterPreset =
   | 'original'
   | 'magic_color'
+  | 'notebook_clean'
+  | 'erase_handwriting'
   | 'grayscale'
   | 'bw_scan'
   | 'receipt'

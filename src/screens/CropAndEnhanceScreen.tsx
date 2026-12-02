@@ -34,6 +34,9 @@ import {
 
 interface CropAndEnhanceScreenProps {
   initialUri: string;
+  initialQuad?: CropQuad;
+  initialFilter?: FilterPreset;
+  initialAdjustments?: AdjustmentSettings;
   queueLabel?: string;
   onSave: (result: {
     originalUri: string;
@@ -59,6 +62,8 @@ type CornerKey = keyof CropQuad;
 const FILTER_OPTIONS: { id: FilterPreset; label: string }[] = [
   { id: 'original', label: 'Original' },
   { id: 'magic_color', label: 'Magic Color' },
+  { id: 'notebook_clean', label: 'Notebook' },
+  { id: 'erase_handwriting', label: 'Erase Ink' },
   { id: 'receipt', label: 'Receipt' },
   { id: 'whiteboard', label: 'Whiteboard' },
   { id: 'eco_print', label: 'Eco Print' },
@@ -90,6 +95,9 @@ function clamp01(v: number): number {
 
 export function CropAndEnhanceScreen({
   initialUri,
+  initialQuad,
+  initialFilter,
+  initialAdjustments,
   queueLabel,
   onSave,
   onSaveMultiple,
@@ -99,9 +107,15 @@ export function CropAndEnhanceScreen({
   const [sourceUri, setSourceUri] = useState(initialUri);
   const [processedUri, setProcessedUri] = useState<string | null>(null);
   const [step, setStep] = useState<'crop' | 'enhance'>('crop');
-  const [quad, setQuad] = useState<CropQuad>(() => getDefaultCropQuad(1, 1, 0.08));
-  const [filter, setFilter] = useState<FilterPreset>('magic_color');
-  const [adjustments, setAdjustments] = useState<AdjustmentSettings>(DEFAULT_ADJUSTMENTS);
+  const [quad, setQuad] = useState<CropQuad>(
+    () => initialQuad ?? getDefaultCropQuad(1, 1, 0.08)
+  );
+  const [filter, setFilter] = useState<FilterPreset>(initialFilter ?? 'magic_color');
+  const [adjustments, setAdjustments] = useState<AdjustmentSettings>(
+    initialAdjustments
+      ? { ...DEFAULT_ADJUSTMENTS, ...initialAdjustments }
+      : DEFAULT_ADJUSTMENTS
+  );
   const [busy, setBusy] = useState(false);
   const [activeCorner, setActiveCorner] = useState<CornerKey | null>(null);
   const [eraserMode, setEraserMode] = useState(false);
@@ -146,6 +160,12 @@ export function CropAndEnhanceScreen({
         if (active) setNaturalSize(null);
       }
     );
+    if (initialQuad && sourceUri === initialUri) {
+      setQuad(initialQuad);
+      return () => {
+        active = false;
+      };
+    }
     setBusy(true);
     autoDetectNormalizedQuad(sourceUri)
       .then((detected) => {

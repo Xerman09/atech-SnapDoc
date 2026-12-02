@@ -40,6 +40,8 @@ const TitleSchema = z
 const FilterSchema = z.enum([
   'original',
   'magic_color',
+  'notebook_clean',
+  'erase_handwriting',
   'grayscale',
   'bw_scan',
   'receipt',

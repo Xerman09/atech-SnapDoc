@@ -312,7 +312,9 @@ export function applyScanFilterToRgba(
     filter === 'grayscale' ||
     filter === 'receipt' ||
     filter === 'whiteboard' ||
-    filter === 'eco_print'
+    filter === 'eco_print' ||
+    filter === 'notebook_clean' ||
+    filter === 'erase_handwriting'
   ) {
     const gray = new Uint8Array(totalPixels);
     for (let i = 0; i < totalPixels; i++) {
@@ -383,6 +385,69 @@ export function applyScanFilterToRgba(
       r = r > 225 ? 255 : Math.min(255, r * 0.85 + 38);
       g = g > 225 ? 255 : Math.min(255, g * 0.85 + 38);
       b = b > 225 ? 255 : Math.min(255, b * 0.85 + 38);
+    } else if (filter === 'notebook_clean' && paperBg) {
+      // Notebloc signature: erase faint cyan/gray ruled & graph notebook lines
+      // while preserving dark ink and vibrant neon highlighter marks
+      const bg = Math.max(45, paperBg[i]);
+      const gain = Math.min(2.3, Math.max(0.88, 254 / bg));
+      r = Math.min(255, r * gain);
+      g = Math.min(255, g * gain);
+      b = Math.min(255, b * gain);
+
+      const normLuma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const chroma = maxC - minC;
+
+      // Light cyan/blue-gray ruled lines: bright enough (> 148), bluish-cyan tint, low-to-medium chroma
+      const isFaintRuledLine =
+        normLuma > 148 &&
+        b >= r - 8 &&
+        chroma < 68 &&
+        !(r > 210 && g > 195 && b < 130); // protect yellow highlighter
+
+      const isPaper = normLuma > 205 && chroma < 38;
+
+      if (isPaper || isFaintRuledLine) {
+        r = 255;
+        g = 255;
+        b = 255;
+      } else {
+        // Boost highlighter & ink vibrancy
+        const satBoost = 1.32;
+        r = normLuma + (r - normLuma) * satBoost;
+        g = normLuma + (g - normLuma) * satBoost;
+        b = normLuma + (b - normLuma) * satBoost;
+        if (normLuma < 145) {
+          r *= 0.84;
+          g *= 0.84;
+          b *= 0.84;
+        }
+      }
+    } else if (filter === 'erase_handwriting' && paperBg) {
+      // CamScanner Test Paper mode: strip colored pen & gray pencil handwriting,
+      // keeping only dense neutral black printed text on crisp white paper
+      const bg = Math.max(45, paperBg[i]);
+      const gain = Math.min(2.35, Math.max(0.9, 254 / bg));
+      r = Math.min(255, r * gain);
+      g = Math.min(255, g * gain);
+      b = Math.min(255, b * gain);
+
+      const normLuma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+
+      // Keep dense black/near-black printed ink; erase colored ink (blue/red/green) & lighter pencil
+      const isPrintedBlackInk = normLuma < 102 && chroma < 28;
+      if (isPrintedBlackInk) {
+        const ink = Math.max(0, normLuma * 0.78);
+        r = ink;
+        g = ink;
+        b = ink;
+      } else {
+        r = 255;
+        g = 255;
+        b = 255;
+      }
     } else if (filter === 'magic_color' && paperBg) {
       // Literal flatbed-scan look: neutralize warm/gray paper cast -> pure white, keep ink & colors crisp
       const bg = Math.max(45, paperBg[i]);

@@ -5,6 +5,7 @@ import {
   shouldRotate90ForUprightText,
 } from '../services/cv/edgeDetector';
 import {
+  estimatePerspectiveAspectRatio,
   orderQuadCorners,
   warpPerspectiveRgba,
 } from '../services/cv/geometry';
@@ -320,5 +321,85 @@ describe('CV geometry and scan filter engine', () => {
     expect(blurRes.isBlurry).toBe(true);
     expect(sharpRes.isBlurry).toBe(false);
     expect(sharpRes.variance).toBeGreaterThan(blurRes.variance);
+  });
+
+  it('notebook_clean removes faint cyan ruled lines while preserving dark ink and yellow highlighter', () => {
+    const w = 8;
+    const h = 8;
+    const rgba = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      rgba[i * 4] = 245;
+      rgba[i * 4 + 1] = 245;
+      rgba[i * 4 + 2] = 242;
+      rgba[i * 4 + 3] = 255;
+    }
+    // Faint cyan ruled line pixel at (2, 2)
+    const lineIdx = (2 * w + 2) * 4;
+    rgba[lineIdx] = 175;
+    rgba[lineIdx + 1] = 205;
+    rgba[lineIdx + 2] = 225;
+    // Yellow highlighter pixel at (4, 4)
+    const hlIdx = (4 * w + 4) * 4;
+    rgba[hlIdx] = 245;
+    rgba[hlIdx + 1] = 235;
+    rgba[hlIdx + 2] = 70;
+    // Dark ink pixel at (6, 6)
+    const inkIdx = (6 * w + 6) * 4;
+    rgba[inkIdx] = 30;
+    rgba[inkIdx + 1] = 35;
+    rgba[inkIdx + 2] = 55;
+
+    const out = applyScanFilterToRgba(rgba, w, h, 'notebook_clean', {
+      brightness: 0,
+      contrast: 0,
+      sharpness: 0,
+    });
+
+    expect(out[lineIdx]).toBe(255);
+    expect(out[lineIdx + 1]).toBe(255);
+    expect(out[lineIdx + 2]).toBe(255);
+    // Yellow highlighter kept vivid (high R & G, low B)
+    expect(out[hlIdx]).toBeGreaterThan(200);
+    expect(out[hlIdx + 2]).toBeLessThan(120);
+    // Ink stays crisp dark
+    expect(out[inkIdx]).toBeLessThan(70);
+  });
+
+  it('erase_handwriting strips colored pen marks while keeping black printed text', () => {
+    const w = 6;
+    const h = 6;
+    const rgba = new Uint8Array(w * h * 4).fill(245);
+    // Blue pen handwriting at (2, 2)
+    const penIdx = (2 * w + 2) * 4;
+    rgba[penIdx] = 35;
+    rgba[penIdx + 1] = 75;
+    rgba[penIdx + 2] = 210;
+    // Black printed ink at (4, 4)
+    const printIdx = (4 * w + 4) * 4;
+    rgba[printIdx] = 25;
+    rgba[printIdx + 1] = 26;
+    rgba[printIdx + 2] = 24;
+
+    const out = applyScanFilterToRgba(rgba, w, h, 'erase_handwriting', {
+      brightness: 0,
+      contrast: 0,
+      sharpness: 0,
+    });
+
+    expect(out[penIdx]).toBe(255);
+    expect(out[penIdx + 1]).toBe(255);
+    expect(out[penIdx + 2]).toBe(255);
+    expect(out[printIdx]).toBeLessThan(50);
+  });
+
+  it('recovers standard A4 aspect ratio from slightly tilted sheet quad', () => {
+    const a4Quad = {
+      topLeft: { x: 100, y: 50 },
+      topRight: { x: 800, y: 55 },
+      bottomRight: { x: 810, y: 1045 },
+      bottomLeft: { x: 95, y: 1040 },
+    };
+    const ratio = estimatePerspectiveAspectRatio(a4Quad);
+    expect(ratio).toBeCloseTo(1 / Math.SQRT2, 2);
   });
 });
