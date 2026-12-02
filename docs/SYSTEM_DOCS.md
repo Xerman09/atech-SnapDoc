@@ -39,6 +39,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | Branded Bootstrap Loading Screen | Completed | Phase 9.1 | Accessible `AppLoadingScreen` with Light/Dark theming and startup error retry recovery |
 | 5-Item Bottom Navigation Shell | Completed | Phase 9.2 | `BottomNavBar` (`Home`, `Files`, raised center `Scan`, `Tools`, `Settings`) + dedicated Files & Tools Hub views |
 | Progressive Dual-Pass Preview | Completed | Phase 9.3 | Cached `600px` warped RGBA preview buffer for fast interactive filter tweaks + full-res `2000px` render on Save |
+| Notebloc Quick Workflows | Completed | Phase 9.4 | One-tap **Apply Filter to All Pages** batch processor + **1-Tap Quick Share PDF** in `DocumentDetailScreen` |
 
 ---
 

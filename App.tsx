@@ -34,6 +34,8 @@ import {
   CapturedImageAsset,
   pickAndValidateImages,
 } from './src/services/capture/importImages';
+import { getDefaultCropQuad } from './src/services/cv/geometry';
+import { processScanPage } from './src/services/cv/imagePipeline';
 import {
   addPageToDocument,
   createDocument,
@@ -485,6 +487,29 @@ function MainApp() {
           }}
           onReversePages={async () => {
             await reversePageOrder(activeDoc.id);
+            await refreshDocuments();
+          }}
+          onApplyFilterToAll={async (preset, onProgress) => {
+            for (let i = 0; i < activePages.length; i++) {
+              const p = activePages[i];
+              onProgress?.(i + 1, activePages.length);
+              const quad = p.cropQuad ?? getDefaultCropQuad(1, 1, 0);
+              const rendered = await processScanPage(
+                p.originalUri,
+                quad,
+                preset,
+                p.adjustments
+              );
+              await updatePage({
+                pageId: p.id,
+                documentId: activeDoc.id,
+                originalUri: p.originalUri,
+                processedUri: rendered.uri,
+                cropQuad: quad,
+                filter: preset,
+                adjustments: p.adjustments,
+              });
+            }
             await refreshDocuments();
           }}
           onMovePage={async (pageId, direction) => {

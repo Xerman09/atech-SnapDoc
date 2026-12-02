@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -13,9 +14,17 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StudioShell } from '../components/StudioShell';
-import { shareLocalFile } from '../services/export/exportService';
+import {
+  generateDocumentPdf,
+  shareLocalFile,
+} from '../services/export/exportService';
 import { useTheme } from '../theme/ThemeContext';
-import { DocumentFolder, ScanDocument, ScannedPage } from '../types/scanner';
+import {
+  DocumentFolder,
+  FilterPreset,
+  ScanDocument,
+  ScannedPage,
+} from '../types/scanner';
 import { formatRelativeDate } from '../utils/dateFormat';
 
 interface DocumentDetailScreenProps {
@@ -29,6 +38,10 @@ interface DocumentDetailScreenProps {
   onEditPage: (page: ScannedPage) => void;
   onDuplicatePage: (page: ScannedPage) => void;
   onReversePages: () => void;
+  onApplyFilterToAll?: (
+    filter: FilterPreset,
+    onProgress?: (current: number, total: number) => void
+  ) => Promise<void>;
   onMovePage: (pageId: string, direction: 'up' | 'down') => void;
   onDeletePage: (pageId: string) => void;
   onDeleteDocument: () => void;
@@ -58,6 +71,7 @@ export function DocumentDetailScreen({
   onEditPage,
   onDuplicatePage,
   onReversePages,
+  onApplyFilterToAll,
   onMovePage,
   onDeletePage,
   onDeleteDocument,
@@ -70,6 +84,45 @@ export function DocumentDetailScreen({
     page: ScannedPage;
     index: number;
   } | null>(null);
+  const [filterAllOpen, setFilterAllOpen] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<string | null>(null);
+  const [quickSharing, setQuickSharing] = useState(false);
+
+  const handleQuickSharePdf = async () => {
+    if (pages.length === 0 || quickSharing) return;
+    setQuickSharing(true);
+    try {
+      const pdf = await generateDocumentPdf({
+        document,
+        pages,
+        pageSize: 'a4',
+        margin: 'small',
+        quality: 'balanced',
+      });
+      await shareLocalFile(pdf.uri, 'application/pdf', `${document.title}.pdf`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not share PDF.';
+      Alert.alert('Quick Share Failed', msg);
+    } finally {
+      setQuickSharing(false);
+    }
+  };
+
+  const handleRunFilterAll = async (preset: FilterPreset) => {
+    if (!onApplyFilterToAll || pages.length === 0) return;
+    setFilterAllOpen(false);
+    setBatchProgress(`Applying ${FILTER_LABELS[preset]} (1/${pages.length})...`);
+    try {
+      await onApplyFilterToAll(preset, (current, total) => {
+        setBatchProgress(`Applying ${FILTER_LABELS[preset]} (${current}/${total})...`);
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not update all pages.';
+      Alert.alert('Batch Filter Error', msg);
+    } finally {
+      setBatchProgress(null);
+    }
+  };
 
   const handleSaveTitle = () => {
     onRename(titleDraft);
@@ -143,14 +196,36 @@ export function DocumentDetailScreen({
           )}
         </View>
 
-        <Pressable
-          onPress={confirmDeleteDoc}
-          accessibilityRole="button"
-          accessibilityLabel="Delete entire document"
-          style={[styles.iconBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
-        >
-          <Ionicons name="trash-outline" size={17} color={colors.danger} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={() => void handleQuickSharePdf()}
+            disabled={pages.length === 0 || quickSharing}
+            accessibilityRole="button"
+            accessibilityLabel="Quick share document as PDF"
+            style={[
+              styles.iconBtn,
+              {
+                borderColor: pages.length > 0 ? colors.accent : colors.border,
+                backgroundColor: pages.length > 0 ? colors.accentSoft : colors.surface,
+                opacity: pages.length > 0 ? 1 : 0.45,
+              },
+            ]}
+          >
+            {quickSharing ? (
+              <ActivityIndicator size="small" color={colors.accent} />
+            ) : (
+              <Ionicons name="paper-plane-outline" size={16} color={colors.accent} />
+            )}
+          </Pressable>
+          <Pressable
+            onPress={confirmDeleteDoc}
+            accessibilityRole="button"
+            accessibilityLabel="Delete entire document"
+            style={[styles.iconBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          >
+            <Ionicons name="trash-outline" size={17} color={colors.danger} />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.addRow}>
@@ -231,6 +306,22 @@ export function DocumentDetailScreen({
             </Pressable>
           );
         })}
+        {pages.length >= 1 && onApplyFilterToAll ? (
+          <Pressable
+            onPress={() => setFilterAllOpen(true)}
+            disabled={Boolean(batchProgress)}
+            accessibilityRole="button"
+            accessibilityLabel="Apply a scan filter to all pages in this document"
+            style={[
+              styles.folderChip,
+              { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+            ]}
+          >
+            <Text style={[styles.folderChipText, { color: colors.accent }]}>
+              ✦ Filter All
+            </Text>
+          </Pressable>
+        ) : null}
         {pages.length >= 2 ? (
           <Pressable
             onPress={onReversePages}
@@ -247,6 +338,20 @@ export function DocumentDetailScreen({
           </Pressable>
         ) : null}
       </ScrollView>
+
+      {batchProgress ? (
+        <View
+          style={[
+            styles.batchBanner,
+            { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+          ]}
+        >
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={[styles.batchBannerText, { color: colors.accent }]}>
+            {batchProgress}
+          </Text>
+        </View>
+      ) : null}
 
       <FlatList
         data={pages}
@@ -434,6 +539,66 @@ export function DocumentDetailScreen({
             ) : null}
           </View>
         ) : null}
+      </Modal>
+
+      <Modal
+        visible={filterAllOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFilterAllOpen(false)}
+      >
+        <Pressable
+          style={styles.sheetBackdrop}
+          onPress={() => setFilterAllOpen(false)}
+          accessibilityLabel="Close filter all pages modal"
+        >
+          <Pressable
+            onPress={() => {}}
+            style={[
+              styles.sheetCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>
+              Apply Filter to All {pages.length} {pages.length === 1 ? 'Page' : 'Pages'}
+            </Text>
+            <Text style={[styles.sheetSubtitle, { color: colors.textSecondary }]}>
+              Re-processes every page offline from its original capture using your chosen preset.
+            </Text>
+            <View style={styles.sheetGrid}>
+              {(Object.keys(FILTER_LABELS) as FilterPreset[]).map((preset) => (
+                <Pressable
+                  key={preset}
+                  onPress={() => void handleRunFilterAll(preset)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Apply ${FILTER_LABELS[preset]} to all pages`}
+                  style={({ pressed }) => [
+                    styles.sheetChip,
+                    {
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.sheetChipText, { color: colors.textPrimary }]}>
+                    {FILTER_LABELS[preset]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Pressable
+              onPress={() => setFilterAllOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel batch filter"
+              style={[styles.sheetCancelBtn, { borderColor: colors.border }]}
+            >
+              <Text style={[styles.sheetCancelText, { color: colors.textSecondary }]}>
+                Cancel
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
     </StudioShell>
   );
@@ -663,5 +828,72 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingTop: 12,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  batchBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  batchBannerText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  sheetCard: {
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 18,
+    gap: 12,
+  },
+  sheetTitle: {
+    fontSize: 16.5,
+    fontWeight: '700',
+  },
+  sheetSubtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  sheetGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+  },
+  sheetChip: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+  },
+  sheetChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  sheetCancelBtn: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  sheetCancelText: {
+    fontSize: 13.5,
+    fontWeight: '600',
   },
 });

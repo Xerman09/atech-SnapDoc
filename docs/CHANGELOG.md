@@ -3,6 +3,10 @@
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
 ## [Unreleased] — Dec 2, 2026
+### Added (Phase 9.4 — Notebloc Quick Workflows: Filter All & 1-Tap Quick Share PDF)
+- Added **Apply Filter to All Pages** (`Filter All` chip + preset modal + live progress banner) in `src/screens/DocumentDetailScreen.tsx` and wired batch offline reprocessing in `App.tsx`.
+- Added **1-Tap Quick Share PDF** button in the `DocumentDetailScreen` header to generate and share an A4 balanced PDF immediately without opening the full Export configurator.
+
 ### Added (Phase 9.3 — Progressive Dual-Pass Preview)
 - Added `renderFastPreview`, `buildPreviewCacheKey`, and `clearPreviewCache` in `src/services/cv/imagePipeline.ts` to cache the `600px` warped RGBA buffer in memory for instant preset and slider previews without redundant disk writes.
 - Updated `src/screens/CropAndEnhanceScreen.tsx` to use `renderFastPreview` during interactive editing and render full-resolution (`2000px`) output via `processScanPage` on Save.
