@@ -1,6 +1,6 @@
-# SnapDoc — System Documentation
+# ATECH DocScan — System Documentation
 
-> **App Type:** 100% Local-Only, Offline React Native Document Scanner (Expo SDK + TypeScript + Hermes, with Web preview fallbacks)  
+> **App Type:** 100% Local-Only, Offline React Native Document Scanner by **ATECH** (Expo SDK + TypeScript + Hermes, with Web preview fallbacks)  
 > **Last Updated:** Dec 2, 2026
 
 ---
@@ -50,6 +50,7 @@ SnapDoc runs completely offline on the user's device. Document capture, edge det
 | Stitch, Collage, Target-MB & Convert Suite | Completed | Phase 14 | **Long-Image Vertical Stitch**, **2-Up / 4-Up A4 Collage**, **Target-Size Compression** (`< 500 KB / 1 MB / 2 MB`), and offline **To Word (`.doc`)** & **To Excel (`.csv`)** export |
 | Workspace Grid View, Favorites & Trash | Completed | Phase 15 | 2-column thumbnail **Grid / List View** toggle, **Pinned Favorites** (`is_pinned`), **Trash / Recycle Bin** soft-delete with Restore & Empty Trash, and smart folder-based document auto-naming |
 | Privacy Vault & Encrypted Backup | Completed | Phase 16 | Configurable **Auto-Lock Timeout** (`Immediate`, `1m`, `5m`, `Never`) via `AppState` + passphrase-encrypted offline `.snapdoc` backup export & restore (`backupCrypto.ts` / `backupService.ts`) |
+| ATECH DocScan Rebrand & A-Monogram Icon | Completed | `v2.0.1` | Rebranded display name to **DocScan** (`by ATECH` / **ATECH DocScan**) with new royal-cobalt geometric **"A"** scanner icon across all Android/iOS/Web assets while preserving `com.atechsystem.snapdoc` package ID for seamless OTA updates |
 
 ---
 

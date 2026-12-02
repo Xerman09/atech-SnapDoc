@@ -43,7 +43,7 @@ export function LockScreen({ expectedPin, onUnlock }: LockScreenProps) {
           <Ionicons name="lock-closed-outline" size={28} color={colors.accent} />
         </View>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
-          SnapDoc Locked
+          DocScan Locked
         </Text>
         <Text style={[styles.subtitle, { color: error ? colors.danger : colors.textSecondary }]}>
           {error ? 'Incorrect PIN. Please try again.' : 'Enter your 4-digit passcode'}

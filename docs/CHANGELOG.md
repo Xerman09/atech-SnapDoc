@@ -2,6 +2,12 @@
 
 All notable changes to **SnapDoc (`scanner_app`)** will be documented in this file.
 
+## [2.0.1] — Dec 2, 2026
+### Rebrand — ATECH DocScan & New "A" Monogram Icon
+- Generated and replaced all app icons (`assets/icon.png`, `android-icon-foreground.png`, `android-icon-background.png`, `android-icon-monochrome.png`, `splash-icon.png`, `favicon.png`) with the new **ATECH DocScan** royal-cobalt geometric **"A"** document-scanner icon.
+- Rebranded user-facing UI, launcher name (`DocScan`), `BrandHeader` (`DocScan / by ATECH`), `AppLoadingScreen`, `LockScreen`, `OnboardingConsentScreen`, `UpdateModal`, `CaptureScreen`, `QrScannerScreen`, PDF creator metadata, and legal documents (`ATECH DocScan` by `ATECH`).
+- Preserved `android.package` (`com.atechsystem.snapdoc`) and internal SQLite/SecureStore keys so existing installations update seamlessly without data loss, and bumped version to `2.0.1` (`android.versionCode: 20`).
+
 ## [2.0.0] — Dec 2, 2026
 ### Release v2.0.0 — CamScanner & Notebloc Offline Suite (Phases 9–16)
 - Bumped app version to `2.0.0` (`android.versionCode: 19`) in `app.json`, `package.json`, and `src/constants/legal.ts` to publish the full Phases 9–16 CamScanner & Notebloc offline suite release.

@@ -25,7 +25,7 @@ export function buildWordCompatibleDoc(
   title: string,
   pages: ScannedPage[]
 ): string {
-  const safeTitle = escapeHtml(title || 'SnapDoc Document');
+  const safeTitle = escapeHtml(title || 'ATECH DocScan Document');
   const sections = pages
     .map((p, idx) => {
       const text = p.ocrText?.trim()

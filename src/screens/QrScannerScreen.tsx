@@ -344,7 +344,7 @@ export function QrScannerScreen({ onBack }: QrScannerScreenProps) {
                 Camera Permission Required
               </Text>
               <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                SnapDoc decodes QR codes and barcodes 100% locally on your device.
+                ATECH DocScan decodes QR codes and barcodes 100% locally on your device.
               </Text>
               <Pressable
                 onPress={() => void requestPermission()}

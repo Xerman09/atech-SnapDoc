@@ -179,7 +179,7 @@ export function CaptureScreen({ onCaptured, onCancel }: CaptureScreenProps) {
             Camera Permission Needed
           </Text>
           <Text style={[styles.permDesc, { color: colors.textSecondary }]}>
-            SnapDoc uses your camera strictly offline to scan documents. You can also import images from your gallery instead.
+            ATECH DocScan uses your camera strictly offline to scan documents. You can also import images from your gallery instead.
           </Text>
           <Pressable
             onPress={requestPermission}

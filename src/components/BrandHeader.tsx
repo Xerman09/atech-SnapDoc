@@ -6,7 +6,7 @@ interface BrandHeaderProps {
   subtitle?: string;
 }
 
-export function BrandHeader({ subtitle = 'Document Scanner' }: BrandHeaderProps) {
+export function BrandHeader({ subtitle = 'by ATECH' }: BrandHeaderProps) {
   const { colors } = useTheme();
 
   return (
@@ -14,18 +14,18 @@ export function BrandHeader({ subtitle = 'Document Scanner' }: BrandHeaderProps)
       style={styles.container}
       accessible
       accessibilityRole="header"
-      accessibilityLabel={`SnapDoc, ${subtitle}`}
+      accessibilityLabel={`ATECH DocScan, ${subtitle}`}
     >
       <View style={[styles.logoFrame, { borderColor: colors.border, backgroundColor: colors.surface }]}>
         <Image
           source={require('../../assets/icon.png')}
           style={styles.logo}
-          accessibilityLabel="SnapDoc application logo"
+          accessibilityLabel="ATECH DocScan application logo"
         />
       </View>
       <View style={styles.textGroup}>
         <Text style={[styles.brandName, { color: colors.textPrimary }]}>
-          SnapDoc
+          DocScan
         </Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
           {subtitle}

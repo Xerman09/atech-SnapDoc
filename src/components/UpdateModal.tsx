@@ -74,7 +74,7 @@ export function UpdateModal({ manifest, onDismiss }: UpdateModalProps) {
               <Pressable
                 onPress={handleInstall}
                 accessibilityRole="button"
-                accessibilityLabel={`Download and install SnapDoc version ${manifest.version} inside the app`}
+                accessibilityLabel={`Download and install ATECH DocScan version ${manifest.version} inside the app`}
                 style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
               >
                 <Text style={[styles.primaryBtnText, { color: colors.primaryText }]}>

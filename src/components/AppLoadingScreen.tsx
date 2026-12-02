@@ -30,7 +30,7 @@ export function AppLoadingScreen({
         style={styles.card}
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={error ? `Startup error: ${error}` : `SnapDoc loading. ${message}`}
+        accessibilityLabel={error ? `Startup error: ${error}` : `ATECH DocScan loading. ${message}`}
       >
         <View
           style={[
@@ -44,15 +44,15 @@ export function AppLoadingScreen({
           <Image
             source={require('../../assets/icon.png')}
             style={styles.logo}
-            accessibilityLabel="SnapDoc logo"
+            accessibilityLabel="ATECH DocScan logo"
           />
         </View>
 
         <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>
-          SnapDoc
+          DocScan
         </Text>
         <Text style={[styles.tagline, { color: colors.textSecondary }]}>
-          Document Scanner
+          by ATECH
         </Text>
 
         {error ? (

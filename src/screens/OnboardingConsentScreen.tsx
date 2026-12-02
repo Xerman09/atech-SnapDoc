@@ -175,7 +175,7 @@ export function OnboardingConsentScreen({
               disabled={!canProceed}
               accessibilityRole="button"
               accessibilityState={{ disabled: !canProceed }}
-              accessibilityLabel="Accept and continue to SnapDoc"
+              accessibilityLabel="Accept and continue to ATECH DocScan"
               style={({ pressed }) => [
                 styles.primaryBtn,
                 {

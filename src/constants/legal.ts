@@ -13,10 +13,10 @@ export interface LegalDocument {
 }
 
 export const BUSINESS_INFO = {
-  appName: 'SnapDoc',
-  developerName: 'Atech System',
+  appName: 'ATECH DocScan',
+  developerName: 'ATECH',
   supportEmail: 'support@atechsystem.local',
-  appVersion: '2.0.0',
+  appVersion: '2.0.1',
   releaseDateMs: Date.UTC(2026, 11, 2, 0, 0, 0),
 };
 
@@ -28,7 +28,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
     sections: [
       {
         heading: '1. 100% Offline & Local-Only Processing',
-        body: 'SnapDoc processes all document captures, edge detection, image enhancements, and PDF exports strictly on your device. No documents, images, or personal data are ever uploaded to external servers.',
+        body: 'ATECH DocScan processes all document captures, edge detection, image enhancements, and PDF exports strictly on your device. No documents, images, or personal data are ever uploaded to external servers.',
       },
       {
         heading: '2. Data We Collect',
@@ -36,7 +36,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       },
       {
         heading: '3. Third-Party SDKs',
-        body: 'SnapDoc uses only audited open-source runtime libraries required for offline mobile rendering and local storage. Zero advertising, tracking, or behavioral profiling SDKs are included.',
+        body: 'ATECH DocScan uses only audited open-source runtime libraries required for offline mobile rendering and local storage. Zero advertising, tracking, or behavioral profiling SDKs are included.',
       },
       {
         heading: '4. Your Data Deletion Rights',
@@ -51,7 +51,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
     sections: [
       {
         heading: '1. License & Permitted Use',
-        body: 'SnapDoc is provided as a free, offline utility for scanning, enhancing, and exporting documents locally on your device.',
+        body: 'ATECH DocScan is provided as a free, offline utility for scanning, enhancing, and exporting documents locally on your device.',
       },
       {
         heading: '2. User Responsibility',
@@ -59,7 +59,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       },
       {
         heading: '3. No Hidden Fees',
-        body: 'SnapDoc contains no hidden fees, subscriptions, or deceptive prompts. All core scanning and PDF export features operate offline at no cost.',
+        body: 'ATECH DocScan contains no hidden fees, subscriptions, or deceptive prompts. All core scanning and PDF export features operate offline at no cost.',
       },
     ],
   },
@@ -70,7 +70,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
     sections: [
       {
         heading: 'Free Offline Software',
-        body: 'SnapDoc is distributed as 100% free, local-only software with no paid subscriptions, in-app purchases, or hidden charges. Because no payments are collected, no monetary refunds are applicable.',
+        body: 'ATECH DocScan is distributed as 100% free, local-only software with no paid subscriptions, in-app purchases, or hidden charges. Because no payments are collected, no monetary refunds are applicable.',
       },
     ],
   },
@@ -81,7 +81,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
     sections: [
       {
         heading: 'Zero Cookies & Zero Trackers',
-        body: 'SnapDoc is a native offline mobile application and does not use browser cookies, tracking pixels, or cross-app advertising trackers. Local preferences (such as Light/Dark theme) are stored solely in your device storage.',
+        body: 'ATECH DocScan is a native offline mobile application and does not use browser cookies, tracking pixels, or cross-app advertising trackers. Local preferences (such as Light/Dark theme) are stored solely in your device storage.',
       },
     ],
   },

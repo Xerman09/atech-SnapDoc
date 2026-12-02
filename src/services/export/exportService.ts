@@ -117,8 +117,8 @@ export async function generateDocumentPdf(params: {
   const pdfDoc = await PDFDocument.create();
   const safeTitle = sanitizeDocumentTitle(document.title);
   pdfDoc.setTitle(safeTitle);
-  pdfDoc.setCreator('SnapDoc Offline');
-  pdfDoc.setProducer('SnapDoc PDF Engine');
+  pdfDoc.setCreator('ATECH DocScan Offline');
+  pdfDoc.setProducer('ATECH DocScan PDF Engine');
 
   const font =
     includePageNumbers || includeWatermark

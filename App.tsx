@@ -696,7 +696,7 @@ function MainApp() {
             } else {
               Alert.alert(
                 'Up to Date',
-                'You are running the latest version of SnapDoc.'
+                'You are running the latest version of ATECH DocScan.'
               );
             }
           }}
@@ -770,7 +770,7 @@ function MainApp() {
                   ? 'All Files & Folders'
                   : activeTab === 'tools'
                     ? 'Offline Tools Hub'
-                    : 'Document Scanner'
+                    : 'by ATECH'
               }
             />
           </View>

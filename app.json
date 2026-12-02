@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "SnapDoc",
+    "name": "DocScan",
     "slug": "scanner_app",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.atechsystem.snapdoc",
-      "versionCode": 19,
+      "versionCode": 20,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
@@ -31,13 +31,13 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "SnapDoc uses your camera offline to capture document photos."
+          "cameraPermission": "ATECH DocScan uses your camera offline to capture document photos."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "SnapDoc accesses selected photos offline so you can convert them into scanned PDFs or images."
+          "photosPermission": "ATECH DocScan accesses selected photos offline so you can convert them into scanned PDFs or images."
         }
       ],
       "expo-sqlite",
@@ -46,8 +46,8 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Allow SnapDoc to save scanned documents to your photo gallery.",
-          "savePhotosPermission": "Allow SnapDoc to save scanned documents to your photo gallery."
+          "photosPermission": "Allow ATECH DocScan to save scanned documents to your photo gallery.",
+          "savePhotosPermission": "Allow ATECH DocScan to save scanned documents to your photo gallery."
         }
       ],
       [
